@@ -445,6 +445,10 @@ function reset(){
  engine.reset();
  busy(false);
 }
+window.addEventListener('ooootd-outfit-conditions-cleared',event=>{
+ controller?.abort();
+ for(const key of event.detail)delete context[key];
+});
 $('outfit-chat-reset').addEventListener('click',reset);
 window.addEventListener('ooootd-closet-changed',reset);
 window.addEventListener('ooootd-account-changed',reset);

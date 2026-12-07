@@ -63,7 +63,7 @@ function pixelColor(r,g,b,whiteThreshold){
  return 'pink';
 }
 
-export function garmentColor(data,width,height){
+function garmentColorEstimate(data,width,height){
  const pixel=(x,y)=>{
   const i=(Math.floor(y*height)*width+Math.floor(x*width))*4;
   return [data[i],data[i+1],data[i+2]];
@@ -91,8 +91,13 @@ export function garmentColor(data,width,height){
  }
  const votes=foregroundCount>=centerCount*.17?foreground:center;
  const [first,second]=Object.entries(votes).sort((a,b)=>b[1]-a[1]);
- if(first?.[0]==='grey'&&second?.[0]==='white'&&second[1]/(first[1]+second[1])>=.34)return 'white';
- return first?.[0]||'grey';
+ const neutralTie=first?.[0]==='grey'&&second?.[0]==='white'&&second[1]/(first[1]+second[1])>=.34;
+ const color=neutralTie?'white':first?.[0]||'grey';
+ const total=Object.values(votes).reduce((sum,count)=>sum+count,0);
+ return {color,needsReview:neutralTie||!total||first[1]/total<.56};
+}
+export function garmentColor(data,width,height){
+ return garmentColorEstimate(data,width,height).color;
 }
 export async function analyzeGarmentPhoto(file){
  const canvas=document.createElement('canvas');
@@ -122,7 +127,9 @@ export async function analyzeGarmentPhoto(file){
   const garment=garments[type];
   if(!garment||scores[type]<0.35)return null;
   const [label,category,season,occasion]=garment;
-  const color=garmentColor(ctx.getImageData(x,y,w,h).data,w,h);
-  return {name:CLOTHING_COLORS[color][0]+' '+label,category,color,season,occasion};
+  const {color,needsReview}=garmentColorEstimate(ctx.getImageData(x,y,w,h).data,w,h);
+  const runnerUp=Math.max(...Array.from(scores).filter((_,i)=>i!==type));
+  return {name:CLOTHING_COLORS[color][0]+' '+label,category,color,season,occasion,
+   reviewFields:[...(scores[type]<.55||scores[type]-runnerUp<.12?['category']:[]),...(needsReview?['color']:[])]};
  }finally{URL.revokeObjectURL(url);}
 }

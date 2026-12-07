@@ -1,0 +1,16 @@
+.recommendation-start { padding: 14px; margin-bottom: 10px; background: #fbf8ff; border: 1px solid #e5deef; border-radius: 14px; }
+.recommendation-start p { color: var(--text-muted); margin: 3px 0 9px; font-size: .85rem; }
+.recommendation-start-actions, .lookbook-conditions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.recommendation-start [hidden], .lookbook-conditions[hidden], .catalog-feedback[hidden], .catalog-feedback [hidden], #photo-color-quick[hidden], #closet-new-look[hidden] { display: none; }
+#start-catalog-look { background: var(--home-accent,#534587); color: white; }
+.lookbook-context, .catalog-freshness { color: var(--text-muted); font-size: .82rem; margin: 5px 0 8px; overflow-wrap: anywhere; }
+.lookbook-context:empty { display: none; }
+.lookbook-conditions { margin: 0 0 8px; }
+.lookbook-conditions button { min-height: 38px; padding: 4px 9px; border: 1px solid #d9cde9; border-radius: 8px; background: #f2edf8; color: #473667; font: inherit; font-size: .79rem; cursor: pointer; }
+.lookbook-conditions button:focus-visible { outline: 2px solid #6653a4; outline-offset: 2px; }
+.lookbook-item.lookbook-changed::after { content: ''; position: absolute; z-index: 4; inset: 0; border: 3px solid #7863ac; border-radius: inherit; pointer-events: none; animation: lookbook-changed 1.8s ease-out both; }
+@keyframes lookbook-changed { 0%, 35% { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lookbook-item.lookbook-changed::after { animation: none; } }
+.lookbook-item-reason { margin: 4px 0; color: #4f4b60; }
+.catalog-feedback { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; padding: 10px; margin: 8px 0; background: #f5f1f8; border-radius: 10px; }
+.catalog-price-date { display: block; color: var(--text-muted); white-space: nowrap; }

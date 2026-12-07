@@ -830,6 +830,7 @@
   <link rel="stylesheet" href="/assets/outfit-chat.css?v=floating">
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
   <link rel="stylesheet" href="/assets/home-lookbook.css">
+  <link rel="stylesheet" href="/assets/recommendation-guide.css">
 </head>
 <body>
   <div class="container">
@@ -1095,6 +1096,15 @@
 
         </div>
       </details>
+      <section class="recommendation-start" id="recommendation-start" aria-labelledby="recommendation-start-title" hidden>
+        <strong id="recommendation-start-title">아직 내 옷장이 비어 있어요</strong>
+        <p>공개 상품으로 먼저 코디를 보거나, 내 옷 한 벌을 등록해 시작하세요.</p>
+        <div class="recommendation-start-actions">
+          <button class="btn-icon" type="button" id="start-catalog-look">추천 룩북 먼저 보기</button>
+          <button class="btn-icon" type="button" id="start-closet-photo">내 옷 첫 장 등록</button>
+          <a href="#catalogTab" id="start-catalog-retry" hidden>상품 다시 불러오기</a>
+        </div>
+      </section>
       <div id="capture-outfit-container">
         <div class="outfit-main-layout">
           <div class="lookbook-workspace">
@@ -1146,6 +1156,8 @@
                 <button class="btn-icon favorite-lookbook-items" id="favorite-lookbook-items" type="button" data-html2canvas-ignore="true" disabled>룩북 전체 찜</button>
               </span>
             </div>
+            <p id="lookbook-context" class="lookbook-context" aria-live="polite"></p>
+            <div class="lookbook-conditions" id="lookbook-conditions" role="group" aria-label="적용한 채팅 조건" hidden></div>
             <div class="ai-tryon-board lookbook-board-purchases">
               <div class="lookbook-item" id="lookbook-outer">
                 <span class="lookbook-tag">아우터</span>
@@ -1197,7 +1209,7 @@
     </div>
 
     <!-- 2. 내 옷장 관리 탭 (크롤링 300종 실물 옷장) -->
-    <div id="closetTab" class="tab-pane"><section class="private-panel" aria-labelledby="private-title"><h2 id="private-title">내 옷장 <span class="owned-badge">내 옷!</span></h2><p id="auth-user">개인 옷장에 연결 중입니다.</p><p>이 브라우저의 개인 인증키로 내 옷만 불러옵니다. 브라우저 데이터를 지우거나 새 사용자로 전환하면 기존 옷장 연결을 잃을 수 있어요.</p><div id="member-panel" hidden><div class="private-actions"><button class="btn-icon" id="new-user" type="button">새 사용자로 전환</button></div><details><summary>내 옷 사진 등록</summary><form id="upload-form" class="private-form"><div class="wide"><div class="private-actions"><button id="take-photo" class="btn-icon" type="button">카메라로 찍기</button><button id="choose-photo" class="btn-icon" type="button">기존 사진 선택</button></div><input id="capture-image" type="file" accept="image/*" capture="environment" hidden><input id="upload-image" type="file" accept="image/*" hidden><p id="selected-photo" role="status">사진을 찍거나 선택해 주세요.</p></div><label>옷 이름<input id="upload-name" name="name" maxlength="160" required placeholder="예: 검정 라운드 니트"></label><p class="wide" id="photo-analysis" role="status"></p><details class="wide" id="photo-details" hidden><summary>자동 분류 수정</summary><div class="private-form"><label>분류<select id="upload-category" name="category" required><option value="" selected disabled>분류 선택</option><option value="outer">아우터</option><option value="top">상의</option><option value="bottom">하의</option><option value="shoes">신발</option></select></label><label>색상<select id="upload-color" name="color"><option value="black">검정</option><option value="white">흰색</option><option value="grey">회색</option><option value="navy">네이비</option><option value="beige">베이지</option><option value="khaki">카키</option><option value="blue">파랑</option><option value="sky">하늘색</option><option value="green">초록</option><option value="yellow">노랑</option><option value="orange">주황</option><option value="red">빨강</option><option value="pink">분홍</option><option value="purple">보라</option><option value="brown">갈색</option><option value="teal">청록</option><option value="burgundy">버건디</option><option value="point">포인트 색</option></select></label><label>계절<select id="upload-season" name="season"><option value="mild">봄·가을</option><option value="winter">한겨울</option><option value="chilly">쌀쌀한 날</option><option value="warm">따뜻한 날</option><option value="hot">여름</option></select></label><label>용도<select id="upload-occasion" name="occasion"><option value="daily">일상</option><option value="library">도서관·마실</option><option value="date">데이트</option><option value="work">출근·격식</option><option value="exercise">운동</option></select></label></div></details><div class="wide private-actions"><button id="upload-submit" class="btn-icon" type="submit">내 옷으로 등록</button></div></form></details><details><summary>내 신체 사이즈 · 선택 입력</summary><p>나만 볼 수 있도록 저장합니다. 추후 사이즈 추천용이며 지금은 코디 점수에 반영하지 않아요.</p><form id="size-form" class="private-form"><label>키 (cm)<input id="size-height" name="height" type="number" min="80" max="230" step="0.1" placeholder="175"></label><label>몸무게 (kg)<input id="size-weight" name="weight" type="number" min="20" max="300" step="0.1" placeholder="70"></label><label>상의 사이즈<input id="size-top" name="top" maxlength="30" placeholder="예: L / 100"></label><label>하의 사이즈<input id="size-bottom" name="bottom" maxlength="30" placeholder="예: 32인치 / M"></label><label>발 사이즈 (mm)<input id="size-shoe" name="shoe" type="number" min="180" max="350" step="1" placeholder="270"></label><label>선호 핏<select id="size-fit" name="fit"><option value="">선택 안 함</option><option value="slim">슬림</option><option value="regular">레귤러</option><option value="relaxed">여유 있게</option></select></label><button id="size-save" class="btn-icon" type="submit">내 사이즈 저장</button></form></details></div><p id="cloud-message" role="status" aria-live="polite"></p><p id="catalog-updated"></p></section>
+    <div id="closetTab" class="tab-pane"><section class="private-panel" aria-labelledby="private-title"><h2 id="private-title">내 옷장 <span class="owned-badge">내 옷!</span></h2><p id="auth-user">개인 옷장에 연결 중입니다.</p><p>이 브라우저의 개인 인증키로 내 옷만 불러옵니다. 브라우저 데이터를 지우거나 새 사용자로 전환하면 기존 옷장 연결을 잃을 수 있어요.</p><div id="member-panel" hidden><div class="private-actions"><button class="btn-icon" id="new-user" type="button">새 사용자로 전환</button></div><details id="closet-photo-entry"><summary>내 옷 사진 등록</summary><form id="upload-form" class="private-form"><div class="wide"><div class="private-actions"><button id="take-photo" class="btn-icon" type="button">카메라로 찍기</button><button id="choose-photo" class="btn-icon" type="button">기존 사진 선택</button></div><input id="capture-image" type="file" accept="image/*" capture="environment" hidden><input id="upload-image" type="file" accept="image/*" hidden><p id="selected-photo" role="status">사진을 찍거나 선택해 주세요.</p></div><label>옷 이름<input id="upload-name" name="name" maxlength="160" required placeholder="예: 검정 라운드 니트"></label><p class="wide" id="photo-analysis" role="status"></p><button type="button" id="photo-color-quick" class="btn-icon" hidden>색상 바꾸기</button><details class="wide" id="photo-details" hidden><summary>자동 분류 수정</summary><div class="private-form"><label>분류<select id="upload-category" name="category" required><option value="" selected disabled>분류 선택</option><option value="outer">아우터</option><option value="top">상의</option><option value="bottom">하의</option><option value="shoes">신발</option></select></label><label>색상<select id="upload-color" name="color"><option value="black">검정</option><option value="white">흰색</option><option value="grey">회색</option><option value="navy">네이비</option><option value="beige">베이지</option><option value="khaki">카키</option><option value="blue">파랑</option><option value="sky">하늘색</option><option value="green">초록</option><option value="yellow">노랑</option><option value="orange">주황</option><option value="red">빨강</option><option value="pink">분홍</option><option value="purple">보라</option><option value="brown">갈색</option><option value="teal">청록</option><option value="burgundy">버건디</option><option value="point">포인트 색</option></select></label><label>계절<select id="upload-season" name="season"><option value="mild">봄·가을</option><option value="winter">한겨울</option><option value="chilly">쌀쌀한 날</option><option value="warm">따뜻한 날</option><option value="hot">여름</option></select></label><label>용도<select id="upload-occasion" name="occasion"><option value="daily">일상</option><option value="library">도서관·마실</option><option value="date">데이트</option><option value="work">출근·격식</option><option value="exercise">운동</option></select></label></div></details><div class="wide private-actions"><button id="upload-submit" class="btn-icon" type="submit">내 옷으로 등록</button></div></form></details><details><summary>내 신체 사이즈 · 선택 입력</summary><p>나만 볼 수 있도록 저장합니다. 추후 사이즈 추천용이며 지금은 코디 점수에 반영하지 않아요.</p><form id="size-form" class="private-form"><label>키 (cm)<input id="size-height" name="height" type="number" min="80" max="230" step="0.1" placeholder="175"></label><label>몸무게 (kg)<input id="size-weight" name="weight" type="number" min="20" max="300" step="0.1" placeholder="70"></label><label>상의 사이즈<input id="size-top" name="top" maxlength="30" placeholder="예: L / 100"></label><label>하의 사이즈<input id="size-bottom" name="bottom" maxlength="30" placeholder="예: 32인치 / M"></label><label>발 사이즈 (mm)<input id="size-shoe" name="shoe" type="number" min="180" max="350" step="1" placeholder="270"></label><label>선호 핏<select id="size-fit" name="fit"><option value="">선택 안 함</option><option value="slim">슬림</option><option value="regular">레귤러</option><option value="relaxed">여유 있게</option></select></label><button id="size-save" class="btn-icon" type="submit">내 사이즈 저장</button></form></details></div><p id="cloud-message" role="status" aria-live="polite"></p><button class="btn-icon" type="button" id="closet-new-look" hidden>이 옷으로 코디 보기</button><p id="catalog-updated"></p></section>
       <div class="closet-list-card">
         <div class="closet-header">
           <div>
@@ -1250,6 +1262,11 @@
           <label>최고 가격 <input id="catalog-max-price" class="city-select" type="number" min="1" max="10000000" step="1" inputmode="numeric" placeholder="예: 70000" oninput="catalogVisibleLimit=60;renderPublicCatalog()">원</label>
           <button class="btn-icon" type="submit">검색</button>
         </form>
+        <p id="catalog-freshness" class="catalog-freshness"></p>
+        <div class="catalog-feedback" id="catalog-feedback" hidden>
+          <p id="catalog-connection" role="status"></p>
+          <button class="btn-icon" type="button" id="catalog-retry" hidden>다시 불러오기</button>
+        </div>
         <p id="catalog-page-info" aria-live="polite"></p>
         <div style="overflow-x:auto;margin-top:12px;"><table class="closet-table"><thead><tr><th>사진</th><th>분류</th><th>성별</th><th>상품명</th><th>색상·계절</th><th>수집가</th><th>무신사</th></tr></thead><tbody id="catalog-table-body"></tbody></table></div><button id="catalog-load-more" class="btn-icon" onclick="catalogVisibleLimit+=60;renderPublicCatalog()">추천의상 더 보기</button>
       </section>
@@ -1542,7 +1559,7 @@
       status.hidden = !displayedAlternative;
       if(displayedAlternative?.adjustedCategories){
         status.textContent=displayedAlternative.adjustedCategories.map(category=>chatCategoryLabels[category]).join('·')+'에 요청한 조정을 적용했어요.';
-      }else if (displayedAlternative) {
+      }else if (displayedAlternative && similarAnchor) {
         const changed = displayedAlternative.items.filter((item, i) => item.id !== similarAnchor.items[i].id).length;
         status.textContent = '원래 코디의 색감·옷 종류·계절을 우선해 ' + changed + '개 아이템을 바꿨어요. 비슷한 조합 ' +
           seenSimilarVariants.size + '/' + similarVariants.length + (similarVariantIndex === 0 && similarVariants.length === 1 ? ' · 가능한 유사 조합은 1개예요.' : '');
@@ -1566,7 +1583,13 @@
       }
       resetSimilarCombos(); updateClosetUI(); recalculateRankedCombos();
     };
-    window.applyPublicCatalog = items => { CATALOG_ITEMS = items.map(OOOOTD_RULES.withCatalogAudience); renderPublicCatalog(); if(recommendationMode !== 'owned')recalculateRankedCombos(); };
+    let publicCatalogState='loading', publicCatalogLoaded=false;
+    window.setPublicCatalogState=(state)=>{
+      publicCatalogState=state;
+      renderPublicCatalog();
+      updateRecommendationStart();
+    };
+    window.applyPublicCatalog = items => { publicCatalogLoaded=true; publicCatalogState='ready'; CATALOG_ITEMS = items.map(OOOOTD_RULES.withCatalogAudience); renderPublicCatalog(); updateRecommendationStart(); if(recommendationMode !== 'owned')recalculateRankedCombos(); };
 
     /* ==========================================================
        성별 선택
@@ -1813,8 +1836,8 @@
         conditions.style==='formal'&&formal.test(name)?9:0);
     }
     function clearOutfitChat(){
-      if(chatModeBefore===null)return;
-      requestedRecommendationMode=chatModeBefore;
+      if(chatModeBefore===null&&!displayedAlternative?.appliedEdits?.length)return;
+      if(chatModeBefore!==null)requestedRecommendationMode=chatModeBefore;
       chatConditions=null;chatItem=null;chatModeBefore=null;
       recalculateRankedCombos();
     }
@@ -1920,7 +1943,10 @@
       const triedReplacements=replacementCategory?
         (tried.some(item=>sameGarment(item,repeated.selected))?[repeated.original,repeated.selected]:[...tried,repeated.selected]):[];
       resetSimilarCombos();
-      displayedAlternative={...scoreOutfit(items,outerPolicy),replacementCategory,triedReplacements,adjustedCategories:categories};
+      const beforeEdits=current.beforeEdits||current;
+      const appliedEdits=[...(current.appliedEdits||[]).filter(edit=>!categories.includes(edit.category)),...edits];
+      displayedAlternative={...scoreOutfit(items,outerPolicy),replacementCategory,triedReplacements,adjustedCategories:categories,beforeEdits,appliedEdits};
+      highlightNextChatResult=true;
       renderComboAtCurrentRank();
       const preview=forecastDay==='today'&&document.getElementById('account-sign-out').hidden;
       const replacements=changes.map(({category,operation,original,selected})=>{
@@ -1994,6 +2020,7 @@
       }
       chatModeBefore??=previous.mode;
       syncOccasionDial?.(true,true);
+      highlightNextChatResult=true;
       recalculateRankedCombos();
       return chatResult();
     }
@@ -2038,10 +2065,33 @@
         return owned.length||!required.includes(cat)?owned:recommended.filter(item=>item.category===cat);
       });
     }
+    function showHomeTab(tabId){
+      document.querySelector('.tab-btn[onclick*="'+tabId+'"]').click();
+    }
+    function updateRecommendationStart(){
+      document.getElementById('recommendation-start').hidden=closetItems.length>0||
+        requestedRecommendationMode==='catalog'&&publicCatalogLoaded;
+      document.getElementById('start-catalog-look').disabled=publicCatalogState!=='ready'||!CATALOG_ITEMS.length;
+      document.getElementById('start-catalog-retry').hidden=publicCatalogState!=='error';
+    }
+    window.showNewClosetLook=id=>{
+      const item=closetItems.find(entry=>entry.id===id);
+      if(!item)return false;
+      clearOutfitChat();
+      currentGender=item.gender;
+      selectGender(item.gender,document.getElementById('gender-btn-'+item.gender));
+      if(!isEligibleOutfitItem(item)||item.category==='outer'&&getOuterPolicy()==='omit')return false;
+      pinnedGarments.set(item.category,item);
+      selectRecommendationMode('mixed');
+      showHomeTab('recommendTab');
+      document.getElementById('capture-outfit-container').scrollIntoView({block:'start'});
+      return rankedCombos.some(combo=>combo.items.some(entry=>sameGarment(entry,item)));
+    };
     function selectRecommendationMode(mode) {
       requestedRecommendationMode = ['catalog','mixed'].includes(mode) ? mode : 'owned';
       recommendationMode = requestedRecommendationMode;
       document.getElementById('recommendation-mode-note').textContent = recommendationMode === 'owned' ? '내가 가진 옷만 사용합니다.' : recommendationMode === 'mixed' ? '내 옷을 우선 사용하고 부족한 부위만 추천의상으로 채웁니다.' : '내가 보유하지 않은 추천의상으로 만든 코디입니다.';
+      updateRecommendationStart();
       recalculateRankedCombos();
     }
 
@@ -2256,7 +2306,7 @@
         diverse.push(combos.splice(index,1)[0]);
       }
       rankedCombos = diverse;
-      if(recommendationMode!=='owned'&&requiredPools.some((pool,index)=>!pinnedGarments.has(requiredCategories[index])&&pool.length<4)&&window.ooootdCloudReady&&window.cloudEnsureCatalog){
+      if(publicCatalogState==='ready'&&recommendationMode!=='owned'&&requiredPools.some((pool,index)=>!pinnedGarments.has(requiredCategories[index])&&pool.length<4)&&window.ooootdCloudReady&&window.cloudEnsureCatalog){
         window.cloudEnsureCatalog(currentOccasion).catch(()=>{});
       }
       currentRankIndex = preferredItems
@@ -2303,7 +2353,60 @@
       }
     };
 
+    const lastRenderedGarments=new Map();
+    let highlightNextChatResult=false;
+    function removeChatOutfitCondition(key){
+      if(!chatConditions)return;
+      const cleared=key==='avoidColor'?['avoidColor','avoidCategory']:key==='budget'?['minBudget','budget','budgetScope']:[key];
+      chatConditions={...chatConditions};
+      for(const field of cleared)delete chatConditions[field];
+      if(key==='include'){chatItem=null;delete chatConditions.productId;cleared.push('productId');}
+      window.dispatchEvent(new CustomEvent('ooootd-outfit-conditions-cleared',{detail:cleared}));
+      recalculateRankedCombos();
+      (document.querySelector('#lookbook-conditions button')||document.querySelector('#lookbook-settings summary')).focus();
+    }
+    function renderLookbookConditions(){
+      const container=document.getElementById('lookbook-conditions');
+      const c=chatConditions||{};
+      const normal=[
+        ['avoidColor',c.avoidColor&&[COLOR_LABELS[c.avoidColor]||c.avoidColor,chatCategoryLabels[c.avoidCategory],'제외'].filter(Boolean).join(' ')],
+        ['exclude',c.exclude&&c.exclude+' 제외'],
+        ['preferColor',c.preferColor&&(COLOR_LABELS[c.preferColor]||c.preferColor)+' 선호'],
+        ['include',c.include&&c.include+' 포함'],
+        ['budget',chatBudgetLabel(c)],
+      ];
+      const edits=displayedAlternative?.appliedEdits||[];
+      const chips=normal.filter(([,label])=>label).map(([key,label])=>[label,()=>removeChatOutfitCondition(key)]);
+      edits.forEach((entry,i)=>{
+        const category=chatCategoryLabels[entry.category];
+        const color=COLOR_LABELS[entry.avoidColor];
+        const label=color?color+' '+category+' 제외':entry.exclude?entry.exclude+' 제외':category+' '+(entry.operation==='remove'?'빼기':entry.operation==='add'?'추가':'변경');
+        chips.push([label,()=>{
+          const rest=edits.filter((_,j)=>j!==i);
+          const base=displayedAlternative?.beforeEdits;
+          resetSimilarCombos();
+          if(base && base!==rankedCombos[currentRankIndex])displayedAlternative=base;
+          const result=rest.length?replaceLookbookItem({edits:rest}):null;
+          if(!result||result.error)renderComboAtCurrentRank();
+          document.getElementById('lookbook-settings').querySelector('summary').focus();
+        }]);
+      });
+      container.textContent="";
+      for(const [label,remove] of chips){
+        const button=document.createElement('button');
+        button.type='button';button.textContent=label+' ×';
+        button.ariaLabel=label+' 조건 해제';
+        button.onclick=remove;
+        container.appendChild(button);
+      }
+      container.hidden=!chips.length;
+    }
     function renderComboAtCurrentRank() {
+      renderLookbookConditions();
+      const highlight=highlightNextChatResult;
+      highlightNextChatResult=false;
+      const context=document.getElementById('lookbook-context');
+      context.textContent='';
       ++priceRequestId;
       document.getElementById('purchase-summary').hidden = true;
       document.getElementById('lookbook-ownership').textContent = recommendationMode === 'owned' ? '내 옷!' : recommendationMode === 'mixed' ? '내 옷 + 추천의상' : '추천의상';
@@ -2315,7 +2418,8 @@
           document.getElementById('lookbook-'+cat).hidden=true;
           if (img) { img.removeAttribute('src'); img.alt = '등록된 옷이 없습니다'; }
         });
-        document.getElementById('lookbook-reason').textContent="추천할 옷이 부족합니다.";
+        document.getElementById('lookbook-reason').textContent=publicCatalogState==='error'&&recommendationMode!=='owned'?'추천의상 연결을 확인해 주세요.':'추천할 옷이 부족합니다.';
+        lastRenderedGarments.clear();
         document.getElementById('combo-rank-text').textContent='';
         syncLookbookPreview();
         window.ooootdFavorites?.outfitChanged();
@@ -2327,6 +2431,9 @@
       const ownedCount=comboItems.filter(item=>item.isOwned).length;
       const temp = currentWeather.temp;
       const occInfo = OCCASIONS.find(o => o.id === currentOccasion) || OCCASIONS[0];
+      context.textContent=[forecastDay==='tomorrow'?'내일':'오늘',CITY_COORDS[currentCity].name,
+        currentWeather.isFallback?'임시 기온 '+temp+'°C':temp+'°C',occInfo.name,
+        '내 옷 '+ownedCount+'개', '추천 상품 '+(comboItems.length-ownedCount)+'개'].join(' · ');
 
       // 1. 좌측 룩북 보드 이미지 교체
       const cats = ['outer', 'top', 'bottom', 'shoes'];
@@ -2344,7 +2451,14 @@
       cats.forEach(cat => {
         const it = comboItems.find(item=>item.category===cat);
         document.getElementById('lookbook-'+cat).hidden=!it;
-        renderLookbookProduct(cat,it);
+        const tile=document.getElementById('lookbook-'+cat);
+        tile.classList.remove('lookbook-changed');
+        if(highlight&&it&&!sameGarment(it,lastRenderedGarments.get(cat))){
+          tile.classList.add('lookbook-changed');
+          tile.onanimationend=()=>tile.classList.remove('lookbook-changed');
+        }
+        if(it)lastRenderedGarments.set(cat,it);else lastRenderedGarments.delete(cat);
+        renderLookbookProduct(cat,it,cat==='outer'?layerReason:'');
         const pin=document.getElementById('outfit-pin-'+cat);
         const pinned=Boolean(it)&&sameGarment(it,pinnedGarments.get(cat));
         pin.setAttribute?.('aria-pressed',String(pinned));
@@ -2375,6 +2489,10 @@
     }
 
 
+    function catalogPriceDate(item){
+      const value=Date.parse(item.priceCheckedAt);
+      return Number.isFinite(value)?new Date(value).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'';
+    }
     function lookbookPrice(item){
       return Number.isSafeInteger(item.price)&&item.price>0?item.price.toLocaleString('ko-KR')+'원':'가격 확인 필요';
     }
@@ -2382,7 +2500,7 @@
       document.getElementById('lookbook-info-'+category).hidden=!open;
       document.getElementById('lookbook-toggle-'+category).setAttribute?.('aria-expanded',String(open));
     }
-    function renderLookbookProduct(category,item){
+    function renderLookbookProduct(category,item,layerReason=''){
       const toggle=document.getElementById('lookbook-toggle-'+category);
       const panel=document.getElementById('lookbook-info-'+category);
       const price=document.getElementById('lookbook-price-'+category);
@@ -2394,7 +2512,10 @@
       price.textContent=item.isOwned?'내 옷!':lookbookPrice(item);
       price.className='lookbook-price item-source';
       const metadata=[OOOOTD_RULES.genderLabel(item),COLOR_LABELS[item.color],SEASON_LABELS[item.season]].filter(Boolean).map(escapeHtml).join(' · ');
-      panel.innerHTML='<p class="item-name">'+escapeHtml(item.name)+'</p><p class="lookbook-product-meta">'+metadata+'</p>'+
+      const selection=[layerReason,
+        sameGarment(item,pinnedGarments.get(category))?'고정한 옷':item.isOwned?'내 옷장에서 선택':recommendationMode==='mixed'?'내 옷장의 빈 품목을 보완':'공개 카탈로그에서 선택',
+        '용도·기온 조건 통과'].filter(Boolean).join(' · ');
+      panel.innerHTML='<p class="item-name">'+escapeHtml(item.name)+'</p><p class="lookbook-product-meta">'+metadata+'</p><p class="lookbook-item-reason">'+escapeHtml(selection)+'</p>'+
         (item.isOwned?'':'<div data-price-for="'+item.id+'">'+purchaseMarkup(item)+'</div>');
     }
     function initLookbookProducts(){
@@ -2560,6 +2681,13 @@
       filterCatalog(document.getElementById('catalog-filter').value);
     };
     function renderPublicCatalog() {
+      const feedback=document.getElementById('catalog-feedback');
+      const retry=document.getElementById('catalog-retry');
+      feedback.hidden=publicCatalogState==='ready';
+      retry.hidden=publicCatalogState!=='error';
+      document.getElementById('catalog-connection').textContent=publicCatalogState==='error'
+        ?(publicCatalogLoaded?'갱신하지 못했어요. 마지막으로 받은 목록을 표시합니다.':'상품 목록을 불러오지 못했어요.')
+        :publicCatalogState==='loading'?'추천의상을 불러오는 중이에요.':'';
       const prices={minBudget:Number(document.getElementById('catalog-min-price')?.value),
         budget:Number(document.getElementById('catalog-max-price')?.value)};
       const invalid=prices.budget>0&&prices.minBudget>prices.budget;
@@ -2572,18 +2700,19 @@
         (occasion==='all'||isOccasionAppropriate(item,occasion))&&catalogNameMatches(item,query)&&
         (!hasPriceBounds(prices)||item.availability!=='sold_out')&&withinCatalogPrice(item,prices));
       const info=document.getElementById('catalog-page-info');
-      if(info)info.textContent=invalid?'최저 가격은 최고 가격보다 낮거나 같아야 해요.':
+      if(info)info.textContent=!publicCatalogLoaded?'':invalid?'최저 가격은 최고 가격보다 낮거나 같아야 해요.':
         [priceBoundsLabel(prices),filtered.length+'개 중 '+Math.min(filtered.length,catalogVisibleLimit)+'개 표시'].filter(Boolean).join(' · ');
       const more=document.getElementById('catalog-load-more');
       if(more)more.hidden=catalogVisibleLimit>=filtered.length;
       const body=document.getElementById('catalog-table-body');
-      body.innerHTML=filtered.length?filtered.slice(0,catalogVisibleLimit).map(item=>'<tr><td><img src="'+escapeHtml(item.image)+'" class="table-thumb" alt="'+escapeHtml(item.name)+'" loading="lazy"></td><td>'+CATEGORY_NAMES[item.category]+'</td><td>'+OOOOTD_RULES.genderLabel(item)+'</td><td>'+escapeHtml(item.name)+'</td><td>'+COLOR_LABELS[item.color]+' · '+(SEASON_LABELS[item.season]||item.season)+'</td><td>'+lookbookPrice(item)+'</td><td>'+catalogRetailerLink(item)+'</td></tr>').join(''):'<tr><td colspan="7">해당 조건의 추천의상이 없습니다.</td></tr>';
+      body.innerHTML=filtered.length?filtered.slice(0,catalogVisibleLimit).map(item=>'<tr><td><img src="'+escapeHtml(item.image)+'" class="table-thumb" alt="'+escapeHtml(item.name)+'" loading="lazy"></td><td>'+CATEGORY_NAMES[item.category]+'</td><td>'+OOOOTD_RULES.genderLabel(item)+'</td><td>'+escapeHtml(item.name)+'</td><td>'+COLOR_LABELS[item.color]+' · '+(SEASON_LABELS[item.season]||item.season)+'</td><td>'+lookbookPrice(item)+(catalogPriceDate(item)?'<small class="catalog-price-date">'+escapeHtml(catalogPriceDate(item))+' 수집</small>':'')+'</td><td>'+catalogRetailerLink(item)+'</td></tr>').join(''):publicCatalogLoaded?'<tr><td colspan="7">해당 조건의 추천의상이 없습니다.</td></tr>':'';
       window.ooootdFavorites?.catalogChanged();
     }
 
     function updateClosetUI() {
       renderPublicCatalog();
       document.getElementById('closet-count').textContent = closetItems.length;
+      updateRecommendationStart();
       const labels = {all: '전체', men: '남성 전용', women: '여성 전용', outer: '아우터', top: '상의', bottom: '하의', shoes: '신발'};
       document.querySelectorAll('.filter-chip').forEach(chip => {
         const filter = chip.getAttribute('onclick').match(/filterCloset\('([^']+)'/)[1];
@@ -2671,7 +2800,7 @@
 
       btn.classList.add('active');
       document.getElementById(tabId).classList.add('active');
-      if(tabId==='recommendTab')syncOccasionDial?.();
+      if(tabId==='recommendTab'){syncOccasionDial?.();updateRecommendationStart();}
       if(tabId==='favoritesTab')window.ooootdFavorites?.open();
     }
 
@@ -2687,6 +2816,22 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('start-catalog-look').onclick=()=>{
+        selectRecommendationMode('catalog');
+        document.getElementById('capture-outfit-container').scrollIntoView({block:'start'});
+      };
+      document.getElementById('start-closet-photo').onclick=()=>{
+        showHomeTab('closetTab');
+        const entry=document.getElementById('closet-photo-entry');
+        entry.open=true;
+        document.getElementById('auth-user').scrollIntoView({block:'start'});
+      };
+      document.getElementById('start-catalog-retry').onclick=event=>{
+        event.preventDefault();
+        showHomeTab('catalogTab');
+        document.getElementById('catalog-retry').focus();
+      };
+      updateRecommendationStart();
       initOccasionDial();
       initLookbookProducts();
       const signOut = document.getElementById('account-sign-out');
@@ -2713,9 +2858,9 @@
       fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=launch-logs"></script>
+  <script type="module" src="/assets/cloud.js?v=lookbook-guide"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=price-range"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=lookbook-guide"></script>
   <script type="module" src="/assets/favorites.js?v=lookbook-items"></script>
 </body>
 </html>

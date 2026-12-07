@@ -56,7 +56,7 @@ async function loadProfile(){
  for(const [key,value]of Object.entries(data.sizes||{})){const field=$('size-'+key);if(field)field.value=value}
 }
 async function newSession(claim=null){
- epoch++;session=null;window.applyCloudCloset([],null);$('size-form').reset();
+ epoch++;session=null;$('closet-new-look').hidden=true;window.applyCloudCloset([],null);$('size-form').reset();
  const response=await fetch(config.apiUrl+'/session',{method:'POST',...(claim?{headers:{'Content-Type':'application/json'},body:JSON.stringify({claim})}:{})});
  if(!response.ok)throw Error('개인 옷장 생성에 실패했습니다.');
  session=await response.json();
@@ -88,6 +88,22 @@ const photoLimit=5*1024*1024;
 
 const analysisDetails=$('photo-details'),analysisSummary=$('photo-analysis');
 let photoRevision=0,photoJob=null,suggestedName='';
+const quickColor=$('photo-color-quick');
+const photoFields=['category','color','season','occasion'];
+const photoLabels={category:'분류',color:'색상',season:'계절',occasion:'용도'};
+function showPhotoSummary(review=[]){
+ const values=photoFields.map(key=>$('upload-'+key).selectedOptions[0]?.textContent).filter(Boolean);
+ analysisSummary.textContent=values.join(' · ')+(review.length?' / 확인할 항목: '+review.map(key=>photoLabels[key]).join(', '):'');
+}
+let reviewFields=[];
+photoFields.forEach(key=>$('upload-'+key).addEventListener('change',()=>{
+ reviewFields=reviewFields.filter(field=>field!==key);
+ showPhotoSummary(reviewFields);
+}));
+quickColor.onclick=()=>{
+ analysisDetails.open=true;
+ $('upload-color').focus();
+};
 $('take-photo').onclick=()=>cameraInput.click();
 $('choose-photo').onclick=()=>galleryInput.click();
 for(const [input,other] of [[cameraInput,galleryInput],[galleryInput,cameraInput]]){
@@ -101,6 +117,7 @@ for(const [input,other] of [[cameraInput,galleryInput],[galleryInput,cameraInput
 photoForm.addEventListener('reset',()=>{
  photoRevision++;photoJob=null;suggestedName='';
  photoStatus.textContent='사진을 찍거나 선택해 주세요.';
+ quickColor.hidden=true;reviewFields=[];
  analysisSummary.textContent='';analysisDetails.open=false;analysisDetails.hidden=true;
  $('upload-submit').disabled=false;
 });
@@ -108,7 +125,7 @@ function analyzeSelection(){
  const revision=++photoRevision,generation=epoch;
  const current=()=>revision===photoRevision&&generation===epoch;
  $('upload-submit').disabled=true;
- analysisDetails.hidden=true;analysisDetails.open=false;
+ analysisDetails.hidden=true;analysisDetails.open=false;quickColor.hidden=true;reviewFields=[];
  for(const key of ['category','color','season','occasion'])$('upload-'+key).selectedIndex=0;
  analysisSummary.textContent='사진 속 옷을 분석 중이에요. 처음에는 분석 모델을 불러오는 데 시간이 걸릴 수 있어요.';
  photoJob=(async()=>{
@@ -122,14 +139,14 @@ function analyzeSelection(){
    if(!name.value.trim()||name.value===suggestedName)name.value=result.name;
    suggestedName=result.name;
    for(const key of ['category','color','season','occasion'])$('upload-'+key).value=result[key];
-   analysisSummary.textContent=['category','color','season','occasion'].map(key=>{
-    const field=$('upload-'+key);
-    return field.selectedOptions[0]?.textContent;
-   }).filter(Boolean).join(' · ');
+   reviewFields=result.reviewFields||[];
+   showPhotoSummary(reviewFields);
    analysisDetails.hidden=false;
+   analysisDetails.open=reviewFields.length>0;
+   quickColor.hidden=false;
   }else{
    analysisSummary.textContent=modelUnavailable?"사진 분석 모델을 불러오지 못했어요. 다시 찍거나 자동 분류 항목을 직접 확인해 주세요.":'옷을 확실히 구분하기 어려워요. 옷 한 벌이 화면 가운데 오도록 다시 찍거나 분류를 확인해 주세요.';
-   analysisDetails.hidden=false;analysisDetails.open=true;
+   analysisDetails.hidden=false;analysisDetails.open=true;quickColor.hidden=false;
   }
   return file;
  })().catch(error=>{
@@ -167,9 +184,16 @@ photoForm.onsubmit=async e=>{
   if(!file||generation!==epoch||revision!==photoRevision)return;
   const body=new FormData(photoForm);body.set('image',file);
   body.set('gender',currentGender);
-  await api('/closet',{method:'POST',body});
+  const saved=await api('/closet',{method:'POST',body});
   if(revision===photoRevision)photoForm.reset();
-  await loadCloset();say('내 옷에 등록했어요.');
+  await loadCloset();
+  if(generation!==epoch)return;
+  const view=$('closet-new-look');
+  view.hidden=!Number.isSafeInteger(saved.id);
+  view.onclick=()=>{
+   if(!window.showNewClosetLook(saved.id))say('현재 날씨·용도로는 이 옷을 포함한 조합을 만들기 어려워요. 코디 용도를 바꿔 보세요.',true);
+  };
+  say('내 옷에 등록했어요.');
  }catch(e){say(e.message,true)}finally{if(revision===photoRevision)$('upload-submit').disabled=false;}
 };
 $('size-form').onsubmit=async e=>{
@@ -182,17 +206,34 @@ window.cloudDeleteCloth=async id=>{
  try{await api('/closet/'+id,{method:'DELETE'});await loadCloset();say('내 옷장에서 삭제했어요.')}
  catch(e){say(e.message,true)}
 };
-async function loadCatalog(){
- try{
-  const r=await fetch(config.apiUrl+'/catalog');
-  if(!r.ok)throw Error();
-  const data=await r.json();window.applyPublicCatalog(data.items);
-  const date=data.lastRun?.created_at;
-  $('catalog-updated').textContent=date?'공용 상품 DB 갱신: '+new Date(date).toLocaleString('ko-KR')+' · 매주 월요일 오전 9시':'매주 월요일 오전 9시 공용 상품 갱신';
- }catch{$('catalog-updated').textContent='공용 상품 DB 연결을 확인 중입니다.'}
+let pendingCatalog;
+function loadCatalog(){
+ if(pendingCatalog)return pendingCatalog;
+ window.setPublicCatalogState('loading');
+ pendingCatalog=(async()=>{
+  try{
+   const r=await fetch(config.apiUrl+'/catalog',{signal:AbortSignal.timeout(20000)});
+   if(!r.ok)throw Error();
+   const data=await r.json();
+   if(!Array.isArray(data.items))throw Error();
+   window.applyPublicCatalog(data.items);
+   const date=Date.parse(data.lastRun?.created_at);
+   const message=Number.isFinite(date)?'마지막 정상 갱신 '+new Date(date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'마지막 갱신 시각 미확인';
+   $('catalog-updated').textContent=message;
+   const schedule=config.catalogSchedule;
+   $('catalog-freshness').textContent=[message,schedule?.label,schedule?.checkedOn&&'운영 설정 '+schedule.checkedOn+' 확인'].filter(Boolean).join(' · ');
+  }catch{
+   window.setPublicCatalogState('error');
+  }finally{pendingCatalog=undefined;}
+ })();
+ return pendingCatalog;
 }
+$('catalog-retry').onclick=loadCatalog;
+const schedule=config.catalogSchedule;
+if(schedule?.label)$('catalog-freshness').textContent=[schedule.label,schedule.checkedOn&&'운영 설정 '+schedule.checkedOn+' 확인'].filter(Boolean).join(' · ');
 window.addEventListener('focus',()=>{if(session)loadCloset().catch(()=>{})});
-await loadCatalog();
+const catalogLoad=loadCatalog();
 try{await connect()}catch(e){window.applyCloudCloset([],null);say(e.message,true)}
 window.fetchLiveWeather();
+await catalogLoad;
 window.ooootdCloudReady=true;
