@@ -6,6 +6,7 @@ export function connectMemberAdmin(request, onAccessLost) {
  const query = byId('members-query');
  const members = byId('members-rows');
  const history = byId('role-history');
+ const trafficHistory = byId('traffic-history');
  const status = byId('members-status');
  const previous = byId('members-prev');
  const next = byId('members-next');
@@ -37,6 +38,22 @@ export function connectMemberAdmin(request, onAccessLost) {
   }
  }
 
+ async function unblock(member, button) {
+  const before = revision;
+  button.disabled = true;
+  status.textContent = '차단을 해제하는 중…';
+  try {
+   const response = await request('/admin/members','POST',{memberId:member.id,action:'unblock_traffic'});
+   if (before !== revision) return;
+   if (!response.ok) throw Error();
+   await load('계정 차단을 해제했어요.');
+  } catch {
+   if (before === revision) status.textContent = '차단을 해제하지 못했어요.';
+  } finally {
+   button.disabled = false;
+  }
+ }
+
  function addMember(member) {
   const tr = members.insertRow();
   tr.insertCell().textContent = member.name || '이름 없음';
@@ -54,13 +71,24 @@ export function connectMemberAdmin(request, onAccessLost) {
   button.disabled = true;
   role.addEventListener('change',()=>{button.disabled=role.value===member.role;});
   button.addEventListener('click',()=>save(member,role,button));
-  tr.insertCell().append(button);
+  tr.insertCell().textContent = member.blocked_at ? '차단됨 · ' + member.blocked_requests + '회 요청' : '이용 가능';
+  const actions = tr.insertCell();
+  actions.append(button);
+  if (member.blocked_at) {
+   const release = document.createElement('button');
+   release.className = 'admin-button';
+   release.type = 'button';
+   release.textContent = '차단 해제';
+   release.addEventListener('click',()=>unblock(member,release));
+   actions.append(' ',release);
+  }
  }
 
  async function load(message = '') {
   const current = ++revision;
   members.replaceChildren();
   history.replaceChildren();
+  trafficHistory.replaceChildren();
   previous.disabled = next.disabled = true;
   status.textContent = '회원 목록을 불러오는 중…';
   try {
@@ -74,6 +102,12 @@ export function connectMemberAdmin(request, onAccessLost) {
     const tr = history.insertRow();
     const date = new Date(event.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
     for (const value of [date,event.actor,event.member,roles[event.role]]) tr.insertCell().textContent=value;
+   }
+   for (const event of data.trafficHistory ?? []) {
+    const tr = trafficHistory.insertRow();
+    const date = new Date(event.created_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+    const decision = event.action==='blocked' ? '차단' : '해제';
+    for (const value of [date,event.member,decision,event.request_count,event.actor]) tr.insertCell().textContent=value;
    }
    previous.disabled = offset===0;
    next.disabled = !data.hasMore;
@@ -95,5 +129,6 @@ export function connectMemberAdmin(request, onAccessLost) {
   previous.disabled=next.disabled=true;
   members.replaceChildren();
   history.replaceChildren();
+  trafficHistory.replaceChildren();
  }};
 }

@@ -1,9 +1,9 @@
-import {connectMemberAdmin} from './member-admin.js?v=tiers';
+import {connectMemberAdmin} from './member-admin.js?v=member-traffic';
 import {fetchAutomationRuns,formatRunTime,renderAutomationReports,runStatus} from './automation-report.js?v=catalog-rollup';
 import {attachLaunchMember} from './site-launch.js?v=1';
 
-export async function closetMemberHeaders(auth,path,method) {
- if (!auth || !(path==='/closet' && method==='POST' || method==='DELETE' && /^\/closet\/\d+$/.test(path))) return {};
+export async function memberApiHeaders(auth) {
+ if (!auth) return {};
  try {
   const {data} = await auth.getSession();
   if (!data?.user) return {};
@@ -172,6 +172,10 @@ export function connectOperations(auth, apiUrl) {
    const data = await response.json();
    if (current !== revision) return;
    if (!response.ok) {
+    if (data.code==='member_traffic_blocked') {
+     (loadReport ? status : accountStatus).textContent = data.error;
+     return;
+    }
     if (response.status !== 403 || loadReport) throw Error('Admin request failed');
     return;
    }

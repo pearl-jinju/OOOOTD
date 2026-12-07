@@ -1,4 +1,5 @@
 import {parseTriggerDelivery} from '@neon/functions/triggers';
+import {unblockMemberTraffic} from './member-traffic.mjs';
 
 const monitoredRoutes = new Set([
  '/weather', '/catalog', '/catalog/expand', '/cron/catalog', '/session',
@@ -236,9 +237,14 @@ export function withOperations(app, {pool, verify, allowedOrigins}) {
      if (Number(request.headers.get('content-length')) > 1024) return reply({error:'invalid_role_change'},413);
      const data = await request.json().catch(() => null);
      if (!data || typeof data.memberId !== 'string' ||
-         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.memberId) ||
-         !['member','manager','admin'].includes(data.role)) return reply({error:'invalid_role_change'},400);
-     const {status,...result} = await changeMemberRole(pool,userId,data.memberId.toLowerCase(),data.role);
+         !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.memberId)) return reply({error:'invalid_member'},400);
+     const memberId = data.memberId.toLowerCase();
+     if (data.action==='unblock_traffic') {
+      const {status,...result} = await unblockMemberTraffic(pool,userId,memberId);
+      return reply(result,status);
+     }
+     if (!['member','manager','admin'].includes(data.role)) return reply({error:'invalid_role_change'},400);
+     const {status,...result} = await changeMemberRole(pool,userId,memberId,data.role);
      return reply(result,status);
     }
 
@@ -246,14 +252,16 @@ export function withOperations(app, {pool, verify, allowedOrigins}) {
     const search = (params.get('q')||'').trim().slice(0,120);
     const offset = Number(params.get('offset')||0);
     if (!Number.isSafeInteger(offset) || offset<0 || offset>100000) return reply({error:'invalid_offset'},400);
-    const [list, history] = await Promise.all([
+    const [list, history, trafficHistory] = await Promise.all([
      pool.query(`
       SELECT u.id::text AS id, u.name,
              left(split_part(u.email,'@',1),2) || '***@' || split_part(u.email,'@',2) AS email,
-             coalesce(a.access_role,'member') AS role
+             coalesce(a.access_role,'member') AS role,
+             traffic.blocked_at, traffic.request_count AS blocked_requests
         FROM neon_auth."user" u LEFT JOIN ooootd_admins a ON a.user_id=u.id::text
+        LEFT JOIN ooootd_member_traffic traffic ON traffic.user_id=u.id::text AND traffic.blocked_at IS NOT NULL
        WHERE strpos(lower(u.email),lower($1))>0 OR strpos(lower(coalesce(u.name,'')),lower($1))>0
-       ORDER BY u.name NULLS LAST, u.email, u.id LIMIT 21 OFFSET $2::integer
+       ORDER BY traffic.blocked_at DESC NULLS LAST, u.name NULLS LAST, u.email, u.id LIMIT 21 OFFSET $2::integer
      `,[search,offset]),
      pool.query(`
       SELECT r.created_at,r.role,
@@ -264,8 +272,17 @@ export function withOperations(app, {pool, verify, allowedOrigins}) {
         LEFT JOIN neon_auth."user" member ON member.id::text=r.member_id
        ORDER BY r.created_at DESC,r.id DESC LIMIT 30
      `),
+     pool.query(`
+      SELECT e.created_at,e.action,e.request_count,
+             CASE WHEN e.actor_id IS NULL THEN '자동 차단' ELSE coalesce(actor.name,'탈퇴한 회원') || ' · ' || right(e.actor_id,6) END AS actor,
+             coalesce(member.name,'탈퇴한 회원') || ' · ' || right(e.member_id,6) AS member
+        FROM ooootd_member_traffic_events e
+        LEFT JOIN neon_auth."user" actor ON actor.id::text=e.actor_id
+        LEFT JOIN neon_auth."user" member ON member.id::text=e.member_id
+       ORDER BY e.created_at DESC,e.id DESC LIMIT 30
+     `),
     ]);
-    return reply({members:list.rows.slice(0,20),hasMore:list.rows.length>20,history:history.rows});
+    return reply({members:list.rows.slice(0,20),hasMore:list.rows.length>20,history:history.rows,trafficHistory:trafficHistory.rows});
    }
    if (path !== operationsPath) {
     console.info('OOOOTD administrator access confirmed');
