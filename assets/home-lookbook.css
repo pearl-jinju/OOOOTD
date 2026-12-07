@@ -1,0 +1,164 @@
+:root {
+  --home-paper: #f7f6f3;
+  --home-ink: #292439;
+  --home-muted: #615a70;
+  --home-line: #e4dfea;
+  --home-accent: #534587;
+  --home-wash: #eee9f6;
+}
+
+body { background: var(--home-paper); }
+.container { max-width: 1080px; }
+.container > .home-heading {
+  padding: 48px clamp(52px, 10vw, 135px) 24px;
+  margin-bottom: 12px;
+  border-color: #e5dfee;
+  border-radius: 23px;
+  background: radial-gradient(ellipse at 88% 105%, #e9dff7 0, transparent 40%), #fdfbf9;
+}
+.home-heading .logo {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  color: var(--home-ink);
+  letter-spacing: -.055em;
+  line-height: 1;
+  font-weight: 850;
+}
+.home-heading .desc {
+  color: var(--home-muted);
+  font-size: clamp(.8rem, 2vw, .95rem);
+  line-height: 1.55;
+  margin-top: 8px;
+  word-break: keep-all;
+}
+.home-heading .home-account { margin-inline: 0; }
+.home-heading .home-account-nav { gap: 12px; inset-inline-end: 19px; }
+.home-heading .home-account-nav button { color: var(--home-accent); }
+.home-heading .home-account-content {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--home-line);
+  border-radius: 14px;
+}
+.home-heading .otto-greeting { right: 19px; bottom: 8px; width: clamp(73px, 12vw, 122px); }
+
+.weather-bar {
+  padding: 10px 15px;
+  margin-bottom: 10px;
+  border-color: var(--home-line);
+  border-radius: 15px;
+  gap: 10px 16px;
+}
+.weather-info { flex: 1 1 280px; min-width: 0; gap: 10px; }
+.weather-icon-large {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  background: #f4f1f8;
+  border-radius: 11px;
+  font-size: 1.45rem;
+}
+.weather-temp { color: var(--home-ink); white-space: nowrap; }
+.weather-details { font-size: .78rem; line-height: 1.45; }
+.weather-actions > :is(select, button) { min-height: 40px; border-color: var(--home-line); }
+
+.container > .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  background: #edeaf0;
+  border: 0;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.tabs .tab-btn {
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 10px;
+  color: var(--home-muted);
+  font-size: clamp(.73rem, 2vw, .91rem);
+}
+.tabs .tab-btn:hover { background: #f7f5f9; color: var(--home-ink); }
+.tabs .tab-btn.active {
+  background: #fff;
+  color: var(--home-accent);
+  box-shadow: 0 1px 3px #2b203017;
+}
+.tabs .tab-btn.active::after { content: none; }
+
+.lookbook-settings { border-color: var(--home-line); }
+.lookbook-settings > summary { color: var(--home-accent); }
+#capture-outfit-container .lookbook-workspace {
+  gap: 4px;
+  padding: 10px 12px 12px;
+  border-color: var(--home-line);
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #2f23340a;
+}
+.lookbook-workspace .occasion-dial-track { background: var(--home-wash); }
+.lookbook-workspace .occasion-dial-track::after { border-top-color: var(--home-accent); }
+.lookbook-workspace .occasion-dial button[aria-pressed="true"] { color: var(--home-accent); }
+.lookbook-actions #next-combo-btn { color: #fff; background: var(--home-accent); border-color: var(--home-accent); }
+.lookbook-actions #next-combo-btn:hover { background: #403466; }
+.lookbook-workspace .fitting-room-title { margin: 5px 0 9px; flex-wrap: wrap; font-size: 1rem; }
+.lookbook-title-actions { display: flex; margin-inline-start: auto; gap: 5px; align-items: center; flex-wrap: wrap; }
+.lookbook-title-actions :is(.favorite-toggle, .favorite-lookbook-items) {
+  margin: 0;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--home-accent);
+  border-color: var(--home-line);
+  font-size: .76rem;
+}
+.lookbook-workspace .ai-tryon-board {
+  gap: 8px;
+  padding: 8px;
+  background: #f5f3f2;
+  border-color: #ebe6e4;
+  box-shadow: none;
+}
+.lookbook-workspace .lookbook-item { border-color: #e7e1e5; box-shadow: none; }
+.lookbook-workspace .lookbook-tag, .lookbook-workspace .lookbook-price { background: #302a3e; }
+.lookbook-workspace .lookbook-price { font-size: .76rem; }
+@media (min-width: 821px) {
+  .lookbook-workspace .ai-tryon-board { height: clamp(278px, 39vh, 380px); }
+}
+@media (max-width: 600px) {
+  .container > .home-heading { padding-block: 42px 14px; padding-inline: 54px; border-radius: 17px; }
+  .home-heading .logo { font-size: clamp(1.85rem, 8.5vw, 2.4rem); }
+  .home-heading .home-account-nav { inset-inline-end: 12px; inset-block-start: 5px; }
+  .home-heading .home-account-content { margin-inline: -39px; }
+  .home-heading .otto-greeting { width: 55px; right: 5px; bottom: 6px; }
+  .weather-bar { padding: 9px 10px; gap: 8px; }
+  .weather-icon-large { flex-basis: 36px; height: 36px; font-size: 1.2rem; }
+  .weather-actions { gap: 5px; }
+  #capture-outfit-container .lookbook-workspace { padding-inline: 7px; }
+  .lookbook-workspace .fitting-room-title { font-size: .87rem; }
+  .lookbook-title-actions :is(.favorite-toggle, .favorite-lookbook-items) { padding-inline: 6px; font-size: .7rem; }
+  .lookbook-workspace .ai-tryon-board { height: clamp(230px, 36svh, 302px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lookbook-workspace .lookbook-item { transition: none; }
+  .lookbook-workspace .lookbook-item:hover { transform: none; }
+}
+
+.outfit-chat .outfit-chat-short-label { display: none; }
+.outfit-chat > summary { background: var(--home-accent); }
+@media (max-width: 600px) {
+  .weather-actions > select { min-height: 44px; padding-inline: 5px; font-size: .79rem; }
+  .weather-actions > button { min-height: 44px; padding-inline: 7px; font-size: .75rem; }
+  .weather-actions > button i { display: none; }
+  .weather-refresh-label { display: inline; }
+  .weather-actions .outfit-chat { position: relative; inset: auto; z-index: 60; flex: 0 0 auto; }
+  .weather-actions .outfit-chat > summary { min-height: 44px; padding: 5px 10px; border-radius: 8px; font-size: .78rem; box-shadow: none; }
+  .outfit-chat > summary :is(i, .outfit-chat-full-label, .outfit-chat-chevron) { display: none; }
+  .outfit-chat .outfit-chat-short-label { display: inline; }
+  .weather-actions .outfit-chat-body { top: calc(100% + 6px); bottom: auto; right: -1px; max-height: min(50dvh, 22rem); }
+}
+@media (max-width: 360px) {
+  body { padding-inline: 8px; }
+  .lookbook-workspace .fitting-room-title { column-gap: 3px; font-size: .8rem; }
+  .fitting-room-title .owned-badge { font-size: .68rem; padding-inline: 5px; }
+  .lookbook-title-actions #favorite-outfit > span { display: none; }
+}

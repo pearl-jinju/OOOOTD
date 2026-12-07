@@ -825,37 +825,13 @@
   <link rel="stylesheet" href="/assets/home.css?v=lookbook-first">
   <link rel="stylesheet" href="/assets/lookbook-workspace.css">
   <link rel="stylesheet" href="/assets/lookbook-purchases.css">
-  <link rel="stylesheet" href="/assets/runtime-pipeline.css">
+  <link rel="stylesheet" href="/assets/runtime-explorer.css">
   <link rel="stylesheet" href="/assets/mascot-layout.css">
   <link rel="stylesheet" href="/assets/outfit-chat.css?v=floating">
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
+  <link rel="stylesheet" href="/assets/home-lookbook.css">
 </head>
 <body>
-  <details class="outfit-chat" id="outfit-chat">
-    <summary id="outfit-chat-launcher"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>AI 코디 채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span></summary>
-    <div class="outfit-chat-body" aria-labelledby="outfit-chat-launcher">
-      <p class="outfit-chat-privacy">채팅 답변을 위해 최근 대화와 현재 룩북 요약, 음성 전사를 위해 녹음이 Google Gemini로 전송될 수 있어요.</p>
-      <div id="outfit-chat-log" class="outfit-chat-log" role="log" aria-label="코디 대화" tabindex="0"></div>
-      <div id="outfit-chat-examples" class="outfit-chat-actions">
-        <button type="button" data-prompt="내일 서울에서 면접 코디 추천해줘">내일 면접 코디</button>
-        <button type="button" data-prompt="내 옷만 써서 출근룩 추천해줘">내 옷으로 출근룩</button>
-        <button type="button" data-prompt="비 오는 날 신을 신발 5만 원 안에서 찾아줘">5만 원 이하 비 오는 날 신발</button>
-        <button type="button" data-prompt="지금 룩북 전체 찜해 줘">룩북 전체 찜</button>
-        <button type="button" data-prompt="사용법">사용법</button>
-      </div>
-      <form id="outfit-chat-form">
-        <label for="outfit-chat-input">코디 조건</label>
-        <input id="outfit-chat-input" type="text" maxlength="400" autocomplete="off" placeholder="검은 바지는 빼고 조금 더 편하게">
-        <div class="outfit-chat-actions">
-          <button type="submit" id="outfit-chat-send">보내기</button>
-          <button type="button" id="outfit-chat-mic" aria-pressed="false">말하기</button>
-          <button type="button" id="outfit-chat-reset">대화 초기화</button>
-        </div>
-      </form>
-      <p id="outfit-chat-status" role="status"></p>
-    </div>
-  </details>
-
   <div class="container">
     <!-- 서비스 소개 헤더 -->
     <header class="home-heading">
@@ -887,10 +863,9 @@
         <span class="home-brand-icon"><i class="fa-solid fa-shirt" aria-hidden="true"></i></span>
         <div>
           <h1 class="logo">OOOOTD</h1>
-          <p class="home-tagline">One Of Outfis Of The Day</p>
         </div>
       </div>
-      <p class="desc">오늘 뭐 입지? 날씨와 내 옷장에 맞춰 코디를 골라보세요.</p>
+      <p class="desc">날씨와 내 옷장에 맞는 오늘의 코디</p>
       <figure class="otto-greeting">
         <img src="/assets/otto-wave.webp" alt="" width="416" height="416">
         </figure>
@@ -1041,7 +1016,7 @@
         </div>
       </div>
 
-      <div class="weather-actions"><select id="forecast-day" class="city-select" aria-label="코디 날짜" onchange="changeForecastDay(this.value)"><option value="today">오늘의 코디</option><option value="tomorrow">내일의 코디</option></select>
+      <div class="weather-actions"><select id="forecast-day" class="city-select" aria-label="코디 날짜" onchange="changeForecastDay(this.value)"><option value="today">오늘</option><option value="tomorrow">내일</option></select>
         <select id="city-select" class="city-select" aria-label="날씨 지역" onchange="changeCity(this.value)">
           <option value="Seoul" selected>서울</option>
           <option value="Busan">부산</option>
@@ -1052,8 +1027,32 @@
           <option value="Jeju">제주</option>
         </select>
         <button class="btn-icon" onclick="fetchLiveWeather()" aria-label="새로고침" title="날씨 새로고침">
-          <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span class="weather-refresh-label">새로고침</span>
+          <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span class="weather-refresh-label">갱신</span>
         </button>
+        <details class="outfit-chat" id="outfit-chat">
+    <summary id="outfit-chat-launcher" aria-label="AI 코디 채팅"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="outfit-chat-full-label">AI 코디 채팅</span><span class="outfit-chat-short-label" aria-hidden="true">채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span></summary>
+    <div class="outfit-chat-body" aria-labelledby="outfit-chat-launcher">
+      <p class="outfit-chat-privacy">채팅 답변을 위해 최근 대화와 현재 룩북 요약, 음성 전사를 위해 녹음이 Google Gemini로 전송될 수 있어요.</p>
+      <div id="outfit-chat-log" class="outfit-chat-log" role="log" aria-label="코디 대화" tabindex="0"></div>
+      <div id="outfit-chat-examples" class="outfit-chat-actions">
+        <button type="button" data-prompt="내일 서울에서 면접 코디 추천해줘">내일 면접 코디</button>
+        <button type="button" data-prompt="내 옷만 써서 출근룩 추천해줘">내 옷으로 출근룩</button>
+        <button type="button" data-prompt="비 오는 날 신을 신발 5만 원 안에서 찾아줘">5만 원 이하 비 오는 날 신발</button>
+        <button type="button" data-prompt="지금 룩북 전체 찜해 줘">룩북 전체 찜</button>
+        <button type="button" data-prompt="사용법">사용법</button>
+      </div>
+      <form id="outfit-chat-form">
+        <label for="outfit-chat-input">코디 조건</label>
+        <input id="outfit-chat-input" type="text" maxlength="400" autocomplete="off" placeholder="검은 바지는 빼고 조금 더 편하게">
+        <div class="outfit-chat-actions">
+          <button type="submit" id="outfit-chat-send">보내기</button>
+          <button type="button" id="outfit-chat-mic" aria-pressed="false">말하기</button>
+          <button type="button" id="outfit-chat-reset">대화 초기화</button>
+        </div>
+      </form>
+      <p id="outfit-chat-status" role="status"></p>
+    </div>
+  </details>
       </div>
     </div>
 
@@ -1062,7 +1061,7 @@
     <!-- 탭 네비게이션 -->
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('recommendTab', this)">
-        <i class="fa-solid fa-wand-magic-sparkles"></i> 오늘의 코디 추천
+        <i class="fa-solid fa-wand-magic-sparkles"></i> 코디 추천
       </button>
       <button class="tab-btn" onclick="switchTab('closetTab', this)">
         <i class="fa-solid fa-door-open"></i> 내 옷 (<span id="closet-count">0</span>)
@@ -1071,7 +1070,7 @@
     <button class="tab-btn" id="favorites-tab-button" type="button" onclick="switchTab('favoritesTab', this)">찜 목록 (<span id="favorites-count">0</span>)</button>
 </div>
 
-    <!-- 1. 오늘의 코디 추천 탭 -->
+    <!-- 1. 코디 추천 탭 -->
     <div id="recommendTab" class="tab-pane active">
 
       <!-- 성별(남성/여성) 원터치 토글 바 -->
@@ -1142,11 +1141,11 @@
                 <span id="gender-indicator-badge" class="badge" style="background:#4338ca; color:#fff; margin-right:4px;">남성</span>
                 <span id="occasion-indicator-badge" class="badge">일상생활용</span>
               </div>
-              <button class="favorite-toggle" id="favorite-outfit" type="button" aria-pressed="false" data-html2canvas-ignore="true" disabled><span aria-hidden="true">♡</span><strong>코디 찜</strong></button>
+              <span class="lookbook-title-actions">
+                <button class="favorite-toggle" id="favorite-outfit" type="button" aria-pressed="false" data-html2canvas-ignore="true" disabled><span aria-hidden="true">♡</span><strong>코디 찜</strong></button>
+                <button class="btn-icon favorite-lookbook-items" id="favorite-lookbook-items" type="button" data-html2canvas-ignore="true" disabled>룩북 전체 찜</button>
+              </span>
             </div>
-
-
-            <button class="btn-icon favorite-lookbook-items" id="favorite-lookbook-items" type="button" data-html2canvas-ignore="true" disabled>룩북 전체 찜</button>
             <div class="ai-tryon-board lookbook-board-purchases">
               <div class="lookbook-item" id="lookbook-outer">
                 <span class="lookbook-tag">아우터</span>
@@ -1300,51 +1299,41 @@
       </div>
 
 
-      <section class="about-system" id="how" aria-labelledby="about-system-title">
-        <h3 id="about-system-title">운영 중에는 이렇게 연결돼요</h3>
-
-        <div class="runtime-pipeline">
-          <div class="runtime-canvas">
-            <svg id="runtime-svg" viewBox="0 0 932 205" role="img" aria-labelledby="runtime-svg-title runtime-svg-desc">
-              <title id="runtime-svg-title">OOOOTD 운영 파이프라인</title>
-              <desc id="runtime-svg-desc">Render가 화면을 브라우저에 전달합니다. 브라우저의 요청을 Neon API가 받아 저장소를 조회한 뒤, 브라우저가 받은 데이터로 코디를 만듭니다.</desc>
-              <defs><marker id="runtime-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="currentColor" stroke-width="1.25"/></marker></defs>
-              <g class="runtime-links" fill="none" marker-end="url(#runtime-arrow)">
-                <path d="M205 85H245"/><path d="M440 85H480"/><path d="M675 85H715"/>
-                <path d="M578 129V162Q578 175 565 175H355Q342 175 342 162V132" stroke-dasharray="5 5"/>
-              </g>
-              <g class="runtime-node" transform="translate(13 42)">
-                <rect width="192" height="86" rx="11"/>
-                <g transform="translate(15 17)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3z M3 9h18 M7 6.5h1 M11 6.5h1"/></g>
-                <text x="48" y="33">Render</text><text class="runtime-subtitle" x="15" y="63">화면 제공</text>
-              </g>
-              <g class="runtime-node" transform="translate(248 42)">
-                <rect width="192" height="86" rx="11"/>
-                <g transform="translate(15 17)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v12H3z M9 21h6 M12 17v4"/></g>
-                <text x="48" y="33">브라우저</text><text class="runtime-subtitle" x="15" y="63">사진 분석·코디 조합</text>
-              </g>
-              <g class="runtime-node" transform="translate(483 42)">
-                <rect width="192" height="86" rx="11"/>
-                <g transform="translate(15 17)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v6H4z M4 14h16v6H4z M8 7h1 M8 17h1"/></g>
-                <text x="48" y="33">Neon API</text><text class="runtime-subtitle" x="15" y="63">요청 처리</text>
-              </g>
-              <g class="runtime-node" transform="translate(718 42)">
-                <rect width="192" height="86" rx="11"/>
-                <g transform="translate(15 17)" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-4 16-4 16 0s-16 4-16 0zm0 0v12c0 4 16 4 16 0V6 M4 12c0 4 16 4 16 0"/></g>
-                <text x="48" y="33">Neon 저장소</text><text class="runtime-subtitle" x="15" y="63">상품·개인 옷장</text>
-              </g>
-              <circle id="runtime-packet" r="5" fill="currentColor" hidden/>
-            </svg>
+      <section class="about-system runtime-explorer" id="how" aria-labelledby="about-system-title">
+        <h3 id="about-system-title">OOOOTD는 이렇게 작동해요</h3>
+        <p>기능을 고르면 브라우저에서 서버와 저장소까지 어떤 순서로 처리되는지 볼 수 있어요.</p>
+        <div class="runtime-panel">
+          <div class="runtime-modes" role="group" aria-label="작동 방식 선택" hidden>
+            <button type="button" data-flow="outfit" aria-pressed="true">코디 추천</button>
+            <button type="button" data-flow="closet" aria-pressed="false">내 옷 등록</button>
+            <button type="button" data-flow="chat" aria-pressed="false">AI 코디 채팅</button>
+            <button type="button" data-flow="catalog" aria-pressed="false">상품 자동 수집</button>
           </div>
-          <div class="runtime-toolbar" aria-label="운영 파이프라인 단계">
-            <button type="button" id="runtime-prev" aria-label="이전 단계">‹</button>
-            <button type="button" id="runtime-play">재생</button>
-            <button type="button" id="runtime-next" aria-label="다음 단계">›</button>
-            <span id="runtime-progress"></span>
+          <ol class="runtime-route" aria-label="처리 순서">
+            <li><strong>브라우저</strong><span>지역과 용도 선택</span></li>
+            <li><strong>Neon Functions</strong><span>날씨·옷장 요청 처리</span></li>
+            <li><strong>데이터 조회</strong><span>Open-Meteo·PostgreSQL</span></li>
+            <li><strong>룩북</strong><span>브라우저에서 코디 조합</span></li>
+          </ol>
+          <div class="runtime-details" hidden>
+            <strong class="runtime-step-title"></strong>
+            <p class="runtime-step-text"></p>
+            <code class="runtime-step-source"></code>
+            <div class="runtime-controls" role="group" aria-label="흐름 재생 제어">
+              <button type="button" id="runtime-prev" aria-label="이전 단계">이전</button>
+              <button type="button" id="runtime-play">재생</button>
+              <button type="button" id="runtime-next" aria-label="다음 단계">다음</button>
+              <span id="runtime-progress"></span>
+            </div>
+            <span class="runtime-announcement" role="status"></span>
           </div>
-          <p class="runtime-caption" id="runtime-caption" aria-live="polite">Render가 웹 화면을 브라우저에 전달해요.</p>
         </div>
-        <p class="about-flow-note">API는 Open-Meteo에서 날씨를 읽고, 매주 월요일 오전 9시에 공개 상품 카탈로그를 갱신해요.</p>
+        <dl class="runtime-services">
+          <div><dt>Render</dt><dd>GitHub 코드를 받아 홈페이지를 배포해요.</dd></div>
+          <div><dt>Neon Functions</dt><dd>브라우저가 보낸 API 요청과 외부 서비스 호출을 처리해요.</dd></div>
+          <div><dt>Neon PostgreSQL</dt><dd>공개 상품과 사용자별 옷장 정보를 저장해요.</dd></div>
+          <div><dt>Object Storage</dt><dd>개인 옷 사진을 비공개로 보관해요.</dd></div>
+        </dl>
       </section>
 
       <section class="about-system" aria-labelledby="about-deploy-title">
@@ -2725,7 +2714,7 @@
     });
   </script>
   <script type="module" src="/assets/cloud.js?v=launch-logs"></script>
-  <script type="module" src="/assets/runtime-pipeline-autoplay.js"></script>
+  <script type="module" src="/assets/runtime-explorer.js"></script>
   <script type="module" src="/assets/outfit-chat.js?v=price-range"></script>
   <script type="module" src="/assets/favorites.js?v=lookbook-items"></script>
 </body>
