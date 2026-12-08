@@ -293,3 +293,28 @@ test('public chat context contains visible item attributes and omits personal la
   if(visible.focusedCategories.join()!=='top,shoes')throw Error('visible focus lost');
  `,c);
 });
+
+test('a continuation without new constraints preserves the prior change and stops at exhausted candidates',async()=>{
+ const c=context();
+ await vm.runInContext(`(async()=>{
+  guestMode=true;
+  currentOccasion='daily';
+  currentWeather={temp:26,code:0};
+  const item=(id,category,name,color)=>({id,category,name,color,price:10000,gender:'men',season:'hot',occasion:'daily'});
+  const top=item(841,'top','검정 티셔츠','black');
+  const light=item(842,'top','솔리드 흰색 셔츠','white');
+  const pair=item(843,'top','연한 베이지 티셔츠','beige');
+  const trousers=item(844,'bottom','면바지','navy');
+  const shoes=item(845,'shoes','운동화','grey');
+  CATALOG_ITEMS=[top,light,pair,trousers,shoes];
+  requestedRecommendationMode=recommendationMode='catalog';
+  rankedCombos=[{items:[top,trousers,shoes]}];
+  const first=await applyOutfitChat({category:'top',tone:'light'},{action:'replace'});
+  if(first.error)throw Error('initial preference failed');
+  const second=await applyOutfitChat({category:'top'},{action:'replace'});
+  if(second.error||selectedLookbookItems()[0].id===top.id||first.replacement.current===second.replacement.current)throw Error('follow-up discarded the tone or reused a candidate');
+  const prior=selectedLookbookItems();
+  const exhausted=await applyOutfitChat({category:'top'},{action:'replace'});
+  if(!exhausted.error||selectedLookbookItems()!==prior)throw Error('exhausted follow-up should keep the selection');
+ })()`,c);
+});

@@ -2063,6 +2063,10 @@
       if(targets.some(category=>kept.has(category)))return {error:'같은 품목에 유지와 변경 조건이 함께 있어요. 어느 쪽인지 알려주세요.'};
       const current=displayedAlternative||rankedCombos[currentRankIndex];
       if(!current)return {error:'현재 룩북에 코디가 없어요. 먼저 코디를 추천받아 주세요.'};
+      const previousEdit=edits.length===1&&edits[0].category===current.replacementCategory&&
+        Object.keys(edits[0]).every(key=>['action','category','keepCategories'].includes(key))
+        ? current.appliedEdits?.find(edit=>edit.category===current.replacementCategory) : null;
+      if(previousEdit)edits=[{...previousEdit,...edits[0]}];
       const source=outfitPool();
       const outerPolicy=getOuterPolicy();
       const nameContains=(item,value)=>!value||chatName(item.name).includes(chatName(value));
@@ -2128,7 +2132,9 @@
         const tried=edits.length===1&&current.replacementCategory===category?(current.triedReplacements||[]):original?[original]:[];
         const options=inferred?[inferred]:optionsFor(edit,items,original);
         if(!options.length)return {error:'현재 추천 범위에서 '+label+'에 맞는 후보가 없어요. 다른 조건으로 요청해 주세요.'};
-        const selected=(options.find(option=>!tried.some(item=>sameGarment(item,option.item)))||options[0]).item;
+        const untried=options.find(option=>!tried.some(item=>sameGarment(item,option.item)));
+        if(previousEdit&&!untried)return {error:'앞서 정한 조건에 맞는 새 후보가 없어요. 지금 코디를 유지했어요.'};
+        const selected=(untried||options[0]).item;
         const cheapest=options.reduce((best,option)=>chatItemCost(option.item)<chatItemCost(best)?option.item:best,selected);
         const priciest=options.reduce((best,option)=>Number.isFinite(chatItemCost(option.item))&&
           (!Number.isFinite(chatItemCost(best))||chatItemCost(option.item)>chatItemCost(best))?option.item:best,selected);
