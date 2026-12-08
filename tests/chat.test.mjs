@@ -206,6 +206,9 @@ test('contextual fallback distinguishes a targeted edit, a keep instruction and 
  assert.deepEqual(await send('신발은 유지하고 상의는 사진에서 너무 도드라지지 않는 쪽으로'),{
   action:'replace',category:'top',style:'understated',keepCategories:['shoes']
  });
+ assert.deepEqual(await send('신발은 두고 싶어. 상의는 장식이 좀 과해 보여'),{
+  action:'replace',category:'top',style:'understated',keepCategories:['shoes']
+ });
  assert.equal((await send('지금 신은 신발로 오래 걸어도 편할까?')).action,'respond');
  assert.equal((await send('그거 다른 걸로',{focusedCategories:['top','bottom']})).action,'clarify');
  assert.deepEqual(await send('그거 다른 걸로',{focusedCategories:['shoes']}),{action:'replace',category:'shoes'});

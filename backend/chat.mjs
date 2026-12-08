@@ -210,7 +210,7 @@ const singleQuestion={
 const clarify=reply=>({action:'clarify',reply});
 const quietStyle=/수수|얌전|절제|차분|깔끔|과하지|부담\s*(?:없|스럽지)/;
 const visualAttention=/화려|튀|눈에\s*띄|도드라|돋보|요란|장식|패턴|시선/;
-const lessAttention=/덜|(?:지|진)\s*않|과하|부담|빼|줄|피하|싫/;
+const lessAttention=/덜|(?:지|진)\s*않|과하|과해|부담|빼|줄|피하|싫/;
 const styleOf=message=>quietStyle.test(message)||visualAttention.test(message)&&lessAttention.test(message)?'understated':
  /편안|편하|편한|움직이기\s*(?:좋|편)|오래\s*(?:걸|서)|발이\s*덜|발\s*안\s*아/.test(message)?'comfortable':
  /격식|정장|단정|격을\s*갖/.test(message)?'formal':undefined;
@@ -234,7 +234,7 @@ function readLookbookContext(input){
 function contextualEdit(message,look,history,hasQuestion=true){
  if(advisoryQuestion.test(message)&&!/골라|추천해|바꿔|교체해|빼\s*줘/.test(message))return {action:'respond',reply:'어떤 자리나 어떤 품목이 걱정되는지 알려 주시면 지금 코디를 기준으로 같이 볼게요.'};
  if(!look.items.length)return null;
- const split=keepClause.exec(message);
+ const split=keepClause.exec(message)||/(?:두고\s*싶|그대로\s*갈|바꾸고\s*싶지\s*않)[^.!?。]{0,12}[.!?。]\s*/.exec(message);
  const held=split?message.slice(0,split.index):'';
  const edit=split?message.slice(split.index+split[0].length).trim():message;
  const focus=look.focusedCategories.length?look.focusedCategories:
@@ -334,6 +334,7 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
  const usage=new Map();
  const gateways=createGatewayChatRequest({env,fetchImpl});
  const diagnostics=new Map();
+ const providerRetryAt=new Map();
  let windowStart=0;
  const model=/^gemini-[a-zA-Z0-9.-]+$/.test(env.GEMINI_MODEL||'')?env.GEMINI_MODEL:DEFAULT_GEMINI_MODEL;
  function googleRequest(body,timeout){
@@ -389,7 +390,7 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
    if(!bytes)return reply({error:'입력이 너무 길어요.'},413);
    let input;
    try{input=JSON.parse(bytes.toString('utf8'))}catch{}
-   const message=typeof input?.message==='string'?input.message.trim():'';
+   const message=typeof input?.message==='string'?input.message.normalize('NFKC').trim():'';
    if(!message||message.length>400)return reply({error:'질문을 1~400자로 입력해주세요.'},400);
    const context=validateChatIntent({...input.context,action:'recommend'});
    delete context.action;
@@ -402,8 +403,8 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
    const contextual=contextualEdit(message,look,history);
    const fallback=()=>reply({intent:contextual||interpretLocally(message,lastReplacementCategory),source:'local'});
    const providers=[];
-   if(env.GEMINI_API_KEY)providers.push(['gemini',googleRequest]);
-   if(gateways)providers.push(['gateway',gateways]);
+   if(env.GEMINI_API_KEY&&now>=(providerRetryAt.get('gemini')??0))providers.push(['gemini',googleRequest]);
+   if(gateways&&now>=(providerRetryAt.get('gateway')??0))providers.push(['gateway',gateways]);
    if(!providers.length)return fallback();
    const body={
     systemInstruction:{parts:[{text:chatGuidance}]},
@@ -417,7 +418,13 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
     if(remaining<200)break;
     try{
      const response=await send(body,providers.length>index+1?Math.min(remaining,6500):remaining);
-     if(!response?.ok){noteProviderIssue(provider,'http',response?.status);continue;}
+     if(!response?.ok){
+      const status=response?.status;
+      if(status===401||status===403)providerRetryAt.set(provider,now+300000);
+      if(status===429)providerRetryAt.set(provider,now+60000);
+      noteProviderIssue(provider,'http',status);
+      continue;
+     }
      const candidate=validateChatIntent(await structuredResponse(response).catch(()=>null));
      if(!candidate.action){noteProviderIssue(provider,'invalid_output');continue;}
      result=candidate;
