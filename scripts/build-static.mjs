@@ -4,7 +4,10 @@ import {fileURLToPath} from 'node:url';
 
 const publicDirectories = ['assets', 'pbl', 'presentation'];
 const publicEntries = ['index.html', 'shared/colors.mjs'];
-const publicJson = new Set(['pbl/catalog-evidence.json', 'pbl/dialogue/api-evidence.json']);
+const publicDataAndMedia = new Set([
+ 'pbl/catalog-evidence.json', 'pbl/dialogue/api-evidence.json',
+ 'presentation/media/site-demo-register.mp4', 'presentation/media/site-demo-recommend.mp4',
+]);
 const publicExtension = /\.(css|html|js|mjs|png|webp|jpg|jpeg|gif|svg|ico|woff2?)$/i;
 const privateName = /(?:^|[._-])(?:secret|credential|private|password)s?(?:[._-]|$)/i;
 
@@ -58,7 +61,7 @@ async function copyPublicDirectory(root, output, entry) {
   if(child.name.startsWith('.') || privateName.test(child.name)) continue;
   const childEntry = entry + '/' + child.name;
   if(child.isDirectory()) await copyPublicDirectory(root, output, childEntry);
-  else if(publicExtension.test(child.name) || publicJson.has(childEntry)) {
+  else if(publicExtension.test(child.name) || publicDataAndMedia.has(childEntry)) {
    await copyPublicFile(root, output, childEntry);
   }
  }

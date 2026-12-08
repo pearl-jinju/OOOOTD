@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
   <title>OOOOTD 발표</title>
   <meta name="description" content="날씨와 옷장 기반 추천 서비스 OOOOTD의 발표와 질의응답">
   <link rel="stylesheet" href="/presentation/style.css?v=combined-15">
-  <link rel="stylesheet" href="/presentation/portfolio.css?v=main-deck">
+  <link rel="stylesheet" href="/presentation/portfolio.css?v=live-demo">
 </head>
 <body>
 <main>
@@ -22,11 +22,11 @@
   </section>
 
   <section class="slide" aria-label="2장" hidden>
-    <p class="chapter">사용 흐름</p>
+    <p class="chapter"><span>0:00–0:30</span> 문제</p>
     <h1>내 옷부터 고르는 코디</h1>
-    <p class="sub">날씨와 일정은 같아도, 어떤 옷을 쓸지는 내가 정합니다.</p>
+    <p class="sub">출근 전, 날씨와 일정에 맞는 옷을 고르는 데 시간이 걸립니다.</p>
     <div class="split">
-      <div class="scenario"><p>시연 상황</p><blockquote>“내일 서울에서<br>면접이 있어요.”</blockquote></div>
+      <div class="scenario"><p>시연 상황</p><blockquote>“오늘 나갈 때,<br>이 셔츠로 뭘 입지?”</blockquote></div>
       <dl class="rows">
         <div><dt>내 옷만</dt><dd>등록한 옷으로 조합합니다.</dd></div>
         <div><dt>내 옷 + 부족한 옷</dt><dd>비어 있는 품목에 공개 상품을 제안합니다.</dd></div>
@@ -35,27 +35,76 @@
     </div>
   </section>
 
-  <section class="slide" aria-label="3장" hidden>
-    <p class="chapter">화면 시연</p>
-    <h1>같은 6°C, 일상생활 코디</h1>
-    <p class="sub">서울의 내일을 6°C로 설정한 시연입니다.</p>
-    <div class="exhibit">
-      <figure><img alt="서울 6°C 설정의 일상생활 룩북 화면" src="/presentation/media/daily-look.webp" width="1080" height="655" decoding="async"></figure>
-      <aside><h2>일상생활</h2><p>플리스와 스니커즈를 조합한 룩북입니다. 기온을 그대로 두고 용도만 면접으로 바꿔 봅니다.</p></aside>
+  <section class="slide demo-slide" aria-label="3장" hidden>
+    <p class="chapter"><span>0:30–1:10</span> 라이브 시연</p>
+    <h1>사진 한 장으로 내 옷 등록</h1>
+    <div class="exhibit demo-exhibit">
+      <figure>
+        <video aria-label="사진 한 장으로 내 옷 등록 화면 녹화" muted playsinline controls preload="none" poster="/presentation/media/site-demo-register-poster.jpg" src="/presentation/media/site-demo-register.mp4"></video>
+        <img class="demo-print-poster" alt="사진 한 장으로 내 옷 등록 화면 캡처" src="/presentation/media/site-demo-register-poster.jpg" decoding="async">
+      </figure>
+      <aside>
+        <p>사진을 선택하고 자동으로 제안한 품목과 색을 확인한 뒤 저장합니다.</p>
+        <p>등록한 옷이 옷장에 바로 표시됩니다.</p>
+        <div class="demo-links">
+          <button type="button" data-demo-captures>캡처 3장</button>
+          <a href="/" target="_blank" rel="noopener noreferrer">실제 사이트 열기</a>
+        </div>
+      </aside>
     </div>
   </section>
 
-  <section class="slide" aria-label="4장" hidden>
-    <p class="chapter">화면 시연</p>
-    <h1>같은 6°C, 면접 코디</h1>
-    <p class="sub">같은 기온에서 용도를 바꾸면 격식에 맞는 후보가 남습니다.</p>
-    <div class="exhibit">
-      <figure><img alt="서울 6°C 설정의 면접 룩북 화면" src="/presentation/media/interview-look.webp" width="1080" height="655" decoding="async"></figure>
-      <aside><h2>면접</h2><p>블레이저·셔츠·구두를 추천합니다. 살 옷의 가격도 각 카드에서 바로 확인합니다.</p></aside>
+  <section class="slide demo-slide" aria-label="4장" hidden>
+    <p class="chapter"><span>1:10–2:00</span> 라이브 시연</p>
+    <h1>내 옷을 쓰고, 부족한 품목만 추천</h1>
+    <div class="exhibit demo-exhibit">
+      <figure>
+        <video aria-label="내 옷을 쓰고, 부족한 품목만 추천 화면 녹화" muted playsinline controls preload="none" poster="/presentation/media/site-demo-recommend-poster.jpg" src="/presentation/media/site-demo-recommend.mp4"></video>
+        <img class="demo-print-poster" alt="내 옷을 쓰고, 부족한 품목만 추천 화면 캡처" src="/presentation/media/site-demo-recommend-poster.jpg" decoding="async">
+      </figure>
+      <aside>
+        <p>‘이 옷으로 코디 보기’를 누르면 방금 등록한 옷을 조합에 사용합니다.</p>
+        <p>비어 있는 품목만 상품으로 채우고, 구매할 옷의 가격을 합산합니다.</p>
+        <div class="demo-links">
+          <button type="button" data-demo-captures>캡처 3장</button>
+          <a href="/" target="_blank" rel="noopener noreferrer">실제 사이트 열기</a>
+        </div>
+      </aside>
     </div>
   </section>
 
   <section class="slide dark" aria-label="5장" hidden>
+    <p class="chapter"><span>2:00–2:15</span> 배포 구조</p>
+    <h1>웹 화면과 API를 각각 배포</h1>
+    <p class="sub">날씨와 옷장 데이터를 받아 브라우저에서 룩북을 계산합니다.</p>
+    <div class="arch">
+      <section>
+        <h2>웹 화면</h2>
+        <ol class="pipeline" aria-label="웹 화면 배포 순서"><li>GitHub</li><li>Render</li><li>브라우저</li></ol>
+        <p>브라우저가 입을 수 있는 조합을 찾고 룩북을 표시합니다.</p>
+      </section>
+      <section>
+        <h2>서버 API</h2>
+        <ol class="pipeline" aria-label="서버 처리 순서"><li>브라우저</li><li>Neon Functions</li><li>데이터 저장소</li></ol>
+        <p>Postgres에 상품과 옷장 정보를, Object Storage에 옷 사진을 보관합니다.</p>
+      </section>
+    </div>
+    <p class="tech">날씨는 Open-Meteo에서 가져옵니다. 로그인은 Neon Auth와 Google을 사용합니다.</p>
+  </section>
+
+  <section class="slide" aria-label="6장" hidden>
+    <p class="chapter"><span>2:15–2:30</span> 오류 해결</p>
+    <h1>남성 코디의 상품 성별 오분류 수정</h1>
+    <p class="sub">여성 상의가 남성 룩북에 노출된 사례를 상품 ID로 추적했습니다.</p>
+    <ol class="incident">
+      <li><h2>원인</h2><p>상품 #7730672의 공용 태그로 남성 후보에도 들어갔습니다.</p></li>
+      <li><h2>수정</h2><p>해당 상품을 여성용으로 보정하고, 판매처의 명시 분류를 공용 태그보다 우선합니다.</p></li>
+      <li><h2>확인</h2><p>같은 상품이 남성 룩북 후보에서 제외되는지 회귀 테스트했습니다.</p></li>
+    </ol>
+    <button class="demo-jump local-only" type="button" id="jump-qa">질문으로 이동</button>
+  </section>
+
+  <section class="slide dark" aria-label="7장" hidden>
     <p class="chapter">상품 데이터 운영</p>
     <h1>상품은 수집 예약으로 갱신</h1>
     <p class="sub">용도별 후보를 검사해 실제 추천에 반영합니다.</p>
@@ -68,7 +117,7 @@
     <p class="monitor"><strong>매시 25분</strong> 운영 점검이 실패한 실행과 보고서 이후 새 기록을 확인합니다.</p>
   </section>
 
-  <section class="slide" aria-label="6장" hidden>
+  <section class="slide" aria-label="8장" hidden>
     <p class="chapter">옷장과 채팅</p>
     <h1>사진으로 옷을 넣고 말로 코디를 고친다</h1>
     <p class="sub">사진으로 등록하고 마음에 드는 조합은 채팅에서 찜합니다.</p>
@@ -89,7 +138,7 @@
     </div>
   </section>
 
-  <section class="slide dark rain" aria-label="7장" hidden>
+  <section class="slide dark rain" aria-label="9장" hidden>
     <p class="chapter">추천 조건</p>
     <h1>날씨와 일정에 맞춘 코디</h1>
     <p class="sub">같은 옷장에서도 기온, 강수, 갈 곳에 따라 추천이 달라집니다.</p>
@@ -100,47 +149,6 @@
     <p class="run-rule">룩북에서 적용한 조건과 코디를 추천한 이유를 확인할 수 있습니다.</p>
   </section>
 
-  <section class="slide dark" aria-label="8장" hidden>
-    <p class="chapter">배포 구성</p>
-    <h1>웹 화면과 API를 각각 배포</h1>
-    <p class="sub">날씨와 옷장 데이터를 받아 브라우저에서 룩북을 계산합니다.</p>
-    <div class="arch">
-      <section>
-        <h2>웹 화면</h2>
-        <ol class="pipeline" aria-label="웹 화면 배포 순서"><li>GitHub</li><li>Render</li><li>브라우저</li></ol>
-        <p>브라우저가 입을 수 있는 조합을 찾고 룩북을 표시합니다.</p>
-      </section>
-      <section>
-        <h2>서버 API</h2>
-        <ol class="pipeline" aria-label="서버 처리 순서"><li>브라우저</li><li>Neon Functions</li><li>데이터 저장소</li></ol>
-        <p>Postgres에 상품과 옷장 정보를, Object Storage에 옷 사진을 보관합니다.</p>
-      </section>
-    </div>
-    <p class="tech">날씨는 Open-Meteo에서 가져옵니다. 로그인은 Neon Auth와 Google을 사용합니다.</p>
-  </section>
-
-  <section class="slide" aria-label="9장" hidden>
-    <p class="chapter">수업 적용과 검증</p>
-    <h1>추천 근거부터 운영 기록까지</h1>
-    <p class="sub">공개 실습에서 검색 결과를 확인하고 관리자 화면에서 실행을 점검합니다.</p>
-    <div class="evidence">
-      <div>
-        <h2>공개 실습</h2>
-        <p><a href="/pbl/" target="_blank" rel="noopener noreferrer">의미 검색</a>에서 실제 상품 원문과 상위 3건의 점수를 확인합니다.</p>
-        <p><a href="/pbl/dialogue/" target="_blank" rel="noopener noreferrer">대화 실습</a>에서 FAQ와 찜 승인, API 응답을 재현합니다.</p>
-      </div>
-      <div>
-        <h2>관리와 검증</h2>
-        <dl class="evidence-list">
-          <dt>운영 점검</dt><dd>보고서 수치를 원본과 대조하고 조사 메모를 저장합니다.</dd>
-          <dt>로컬 MCP</dt><dd>내보낸 실행 기록을 읽습니다.</dd>
-          <dt>검증 도구</dt><dd>Codex 프로젝트 지침, Neon MCP, Playwright</dd>
-        </dl>
-      </div>
-    </div>
-    <p class="audit"><strong>예보 연결 확인</strong> 관리자는 세션과 권한을 확인한 뒤 예보 제공자의 응답 상태를 볼 수 있습니다.</p>
-  </section>
-
   <section class="slide close dark" aria-label="10장" hidden>
     <p class="wordmark">OOOOTD</p>
     <h1>오늘 입을 한 벌,<br>직접 골라보세요</h1>
@@ -148,11 +156,13 @@
     <div class="close-links">
       <a class="primary" href="https://ooootd.onrender.com/" target="_blank" rel="noopener noreferrer">룩북 열기</a>
       <a href="/pbl/" target="_blank" rel="noopener noreferrer">공개 상품 검색</a>
+      <a href="/pbl/dialogue/" target="_blank" rel="noopener noreferrer">대화 실습</a>
     </div>
   </section>
 
   <section class="slide qa dark" aria-label="11장 Q&A" hidden>
     <p class="wordmark">OOOOTD</p>
+    <p class="chapter">2:30–3:00</p>
     <h1>Q&amp;A</h1>
     <p class="sub">질문을 받겠습니다. 경청해 주셔서 감사합니다.</p>
   </section>
@@ -163,6 +173,18 @@
   <button class="local-only" id="previous" type="button">이전</button><button class="local-only" id="next" type="button">다음</button><button class="local-only" id="full" type="button">전체화면</button>
   <a class="deck-link" href="/?presentation=control">관리자 발표 조작</a>
 </nav>
+<dialog id="demo-captures" aria-labelledby="demo-captures-title">
+  <header>
+    <h2 id="demo-captures-title">시연 캡처</h2>
+    <form method="dialog"><button type="submit" aria-label="시연 캡처 닫기">닫기</button></form>
+  </header>
+  <div class="demo-capture-grid">
+    <figure><img alt="옷 사진 미리 보기와 자동 분석된 품목·색" src="/presentation/media/site-demo-register-poster.jpg" loading="lazy"><figcaption>사진 선택과 자동 분석</figcaption></figure>
+    <figure><img alt="촬영한 옷이 등록된 내 옷장과 이 옷으로 코디 보기 버튼" src="/presentation/media/registration-complete.jpg" loading="lazy"><figcaption>저장 후 내 옷장에서 확인</figcaption></figure>
+    <figure><img alt="내 옷이 포함된 룩북과 추천 상품, 살 옷 합계" src="/presentation/media/site-demo-recommend-poster.jpg" loading="lazy"><figcaption>내 옷과 부족한 품목 추천</figcaption></figure>
+  </div>
+  <p class="demo-credit">예제 사진 <a href="https://huggingface.co/Prikol5ist/pasma/blob/5346fc6adf7c345fef3ff0ac84abfc11a210b959/examples/SAMPLES.md" target="_blank" rel="noopener noreferrer">Pasma 공개 AI 생성 샘플</a></p>
+</dialog>
 <script>
 const get=id=>document.getElementById(id);
 const session=new URLSearchParams(location.search);
@@ -170,12 +192,23 @@ const fromHome=session.get('live')==='1';
 const fullDeck=!fromHome&&session.get('deck')==='full';
 const pages=[...document.querySelectorAll('.slide')];
 let index=-1;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const captures=get('demo-captures');
+function openCaptures(){
+  pages[index]?.querySelector('video')?.pause();
+  if(!captures.open)captures.showModal();
+}
+for(const button of document.querySelectorAll('[data-demo-captures]'))button.onclick=openCaptures;
+get('jump-qa').onclick=()=>{if(!audience)show(pages.length-1)};
 for(const [i,page] of pages.entries())page.dataset.pageCount=(i+1)+' / '+pages.length;
 let audience=fromHome;
 document.body.classList.toggle('audience',audience);
 function show(value){
  const next=Math.max(0,Math.min(pages.length-1,value));
- if(next!==index)get('stage').closest('main').scrollTop=0;
+ if(next===index)return;
+ if(captures.open)captures.close();
+ pages[index]?.querySelector('video')?.pause();
+ get('stage').closest('main').scrollTop=0;
  index=next;
  for(const page of pages){
   const visible=page===pages[index];
@@ -185,6 +218,11 @@ function show(value){
  get('count').textContent=(index+1)+' / '+pages.length;
  get('previous').disabled=index===0;
  get('next').disabled=index===pages.length-1;
+ const video=pages[index].querySelector('video');
+ if(video){
+  video.currentTime=0;
+  if(!reducedMotion.matches)video.play().catch(()=>{});
+ }
 }
 window.addEventListener('ooootd-presentation-state',({detail})=>{
  if(fullDeck)return;
@@ -200,14 +238,14 @@ get('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}
 };
 window.addEventListener('keydown',event=>{
- if(audience||event.altKey||event.metaKey||event.ctrlKey)return;
+ if(audience||captures.open||event.target.closest?.('video')||event.altKey||event.metaKey||event.ctrlKey)return;
  if(event.key===' '&&event.target.closest?.('button,a'))return;
  const keys={ArrowRight:index+1,PageDown:index+1,' ':index+1,ArrowLeft:index-1,PageUp:index-1,Home:0,End:pages.length-1};
  if(Object.hasOwn(keys,event.key)){event.preventDefault();show(keys[event.key]);}
  if(event.key.toLowerCase()==='f')get('full').click();
 });
 let start;
-get('stage').addEventListener('touchstart',event=>{if(!audience&&event.touches.length===1)start=event.touches[0]},{passive:true});
+get('stage').addEventListener('touchstart',event=>{if(!audience&&!event.target.closest('video')&&event.touches.length===1)start=event.touches[0]},{passive:true});
 get('stage').addEventListener('touchend',event=>{
  if(!start)return;
  const touch=event.changedTouches[0];
@@ -217,6 +255,7 @@ get('stage').addEventListener('touchend',event=>{
 const requested=Number(session.get('slide'));
 const requestedIndex=Number.isInteger(requested)&&requested>0?requested-1:0;
 show(audience?0:requestedIndex);
+if(!audience&&session.get('captures')==='1'&&pages[index].querySelector('video'))openCaptures();
 </script>
 <script type="module" src="/assets/presentation-public.js?v=1"></script>
 </body>

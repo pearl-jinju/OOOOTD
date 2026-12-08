@@ -27,7 +27,7 @@ test('static deployment includes browser routes and keeps server and transient f
  const heldBack = [
   '.env.test', 'backend-config.json', 'backend/index.mjs', 'db/seed.sql',
   'scripts/setup.mjs', '.build/function.zip', 'assets/.env.local',
-  'assets/database-password.js', 'pbl/debug-request.json', 'dist/stale-leak.txt',
+  'assets/database-password.js', 'pbl/debug-request.json', 'presentation/media/raw-demo.mp4', 'dist/stale-leak.txt',
  ];
  for(const entry of heldBack) {
   const path = join(fixture, entry);
@@ -40,6 +40,9 @@ test('static deployment includes browser routes and keeps server and transient f
  for(const entry of [
   'index.html', 'assets/cloud.js', 'assets/otto-wave.webp', 'assets/presentation-public.js',
   'presentation/index.html', 'presentation/media/cover.webp', 'pbl/index.html',
+  'presentation/media/site-demo-register.mp4', 'presentation/media/site-demo-recommend.mp4',
+  'presentation/media/site-demo-register-poster.jpg', 'presentation/media/site-demo-recommend-poster.jpg',
+  'presentation/media/registration-complete.jpg',
   'pbl/search-worker.mjs', 'pbl/catalog-evidence.json', 'pbl/dialogue/index.html',
   'pbl/dialogue/api-evidence.json', 'shared/colors.mjs',
  ]) await access(join(output, entry));
