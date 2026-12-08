@@ -4,7 +4,7 @@ Render hosts the static frontend. Neon hosts Postgres, the API Function, private
 
 ## OOOOTD 포트폴리오
 
-[4장 웹 발표](https://ooootd.onrender.com/presentation/) · [일상 코디 체험](https://ooootd.onrender.com/?demo=daily) · [면접 코디 체험](https://ooootd.onrender.com/?demo=interview)
+[전체 웹 발표](https://ooootd.onrender.com/presentation/?deck=full) · [4장 포트폴리오](https://ooootd.onrender.com/presentation/?portfolio=1) · [일상 코디 체험](https://ooootd.onrender.com/?demo=daily) · [면접 코디 체험](https://ooootd.onrender.com/?demo=interview)
 
 1. **문제와 대상.** 출근이나 외출을 앞두고 날씨와 일정에 맞는 옷을 고릅니다. 보유한 옷부터 조합하고 부족한 품목에는 공개 상품을 제안합니다.
 2. **전체 구조.** Render의 정적 웹에서 사진 분류와 룩북 계산을 실행합니다. Neon Functions가 예보와 상품, 옷장 데이터를 제공하며 Neon 예약 작업이 수집과 보고를 처리합니다.

@@ -40,33 +40,64 @@ test('invalid moves do not touch state and expired or replaced shows are rejecte
  assert.equal(queries.length,0);
  assert.equal((await service.command({action:'step',id,direction:-1})).status,409);
  assert.match(queries[0].sql,/WHERE singleton=true AND run_id=\$1::uuid AND active/);
- assert.deepEqual(queries[0].values,[id,-1,3]);
+ assert.deepEqual(queries[0].values,[id,-1]);
 });
-test('old live states and movements stay within the four presentation slides',async()=>{
+test('an active four-slide run keeps its identity, page and bound when resumed',async()=>{
  const id='11111111-1111-4111-8111-111111111111';
- const legacy={id,active:true,index:7,revision:8};
+ const legacy={id,active:true,index:3,revision:8,total:4};
  const queries=[];
  const service=createPresentationService({async query(sql,values){
   queries.push({sql,values});
-  if(sql.startsWith('SELECT'))return {rows:[legacy]};
+  if(sql.startsWith('SELECT'))return {rows:[{...legacy,index:7}]};
   if(sql.startsWith('INSERT'))return {rows:[{...legacy,revision:9}]};
-  return {rows:[{...legacy,index:2,revision:10}]};
+  return {rows:[{...legacy,revision:10}]};
  }});
- assert.equal(slideCount,4);
- assert.deepEqual(await service.read(),{...legacy,index:3,total:4});
- const resumed=await service.command({action:'start'});
- assert.deepEqual(resumed.state,{...legacy,index:3,revision:9,total:4});
- assert.match(queries[1].sql,/THEN LEAST\(\$2::int,live\.slide_index\)/);
- assert.equal(queries[1].values[1],3);
- const previous=await service.command({action:'step',id,direction:-1});
- assert.deepEqual(previous.state,{...legacy,index:2,revision:10,total:4});
- assert.match(queries[2].sql,/LEAST\(\$3::int,slide_index\)\+\$2::int/);
- assert.deepEqual(queries[2].values,[id,-1,3]);
+ assert.equal(slideCount,15);
+ assert.deepEqual(await service.read(),legacy);
+ assert.match(queries[0].sql,/slide_total AS total/);
+ assert.deepEqual((await service.command({action:'start'})).state,{...legacy,revision:9});
+ assert.match(queries[1].sql,/THEN LEAST\(live\.slide_total-1,live\.slide_index\) ELSE 0 END/);
+ assert.match(queries[1].sql,/THEN live\.slide_total ELSE excluded\.slide_total END/);
+ assert.equal(queries[1].values[1],15);
+ assert.deepEqual((await service.command({action:'step',id,direction:1})).state,{...legacy,revision:10});
+ assert.match(queries[2].sql,/LEAST\(slide_total-1,LEAST\(slide_total-1,slide_index\)\+\$2::int/);
+ assert.deepEqual(queries[2].values,[id,1]);
+});
+
+test('a new fifteen-slide run begins after the four-slide run stops',async()=>{
+ const oldId='11111111-1111-4111-8111-111111111111';
+ let newId, index=0;
+ let revision=10;
+ const legacy={id:oldId,active:false,index:3,total:4,revision};
+ const service=createPresentationService({async query(sql,values){
+  if(sql.includes('active=false')){
+   assert.deepEqual(values,[oldId]);
+   return {rows:[legacy]};
+  }
+  if(sql.startsWith('INSERT')){
+   const [id,total]=values;
+   newId=id;
+   assert.notEqual(newId,oldId);
+   assert.equal(total,15);
+   assert.match(sql,/VALUES \(true,\$1::uuid,true,0,1,now\(\)\+interval '2 hours',\$2::int\)/);
+   return {rows:[{id:newId,active:true,index:0,total,revision:++revision}]};
+  }
+  assert.deepEqual(values,[newId,1]);
+  index=Math.min(index+1,14);
+  return {rows:[{id:newId,active:true,index,total:15,revision:++revision}]};
+ }});
+ assert.deepEqual((await service.command({action:'stop',id:oldId})).state,legacy);
+ const {state}=await service.command({action:'start'});
+ assert.deepEqual(state,{id:newId,active:true,index:0,total:15,revision:11});
+ for(let step=1;step<=15;step++){
+  const {state:moved}=await service.command({action:'step',id:newId,direction:1});
+  assert.deepEqual(moved,{id:newId,active:true,index:Math.min(step,14),total:15,revision:11+step});
+ }
 });
 test('a validated public demo stays interactive during a live presentation',async()=>{
  const original=Object.fromEntries(['document','window','location','sessionStorage','fetch','setTimeout','clearTimeout']
   .map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
- const state={active:true,index:7,total:10,revision:1};
+ const state={active:true,index:14,total:15,revision:1};
  const redirects=[];
  async function visit({demo,search='',pathname='/'}){
   const elements=new Map();
@@ -86,7 +117,7 @@ test('a validated public demo stays interactive during a live presentation',asyn
   globalThis.setTimeout=()=>0;
   globalThis.clearTimeout=()=>{};
   const demo=await visit({demo:true,search:'?demo=daily'});
-  assert.equal(demo.get('presentation-count').textContent,'4 / 4');
+  assert.equal(demo.get('presentation-count').textContent,'15 / 15');
   assert.equal(demo.get('presentation-next').disabled,true);
   assert.deepEqual(redirects,[]);
   await visit({demo:false,search:'?demo=unknown'});
