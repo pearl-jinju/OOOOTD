@@ -2,7 +2,7 @@ export const PRODUCT_TAG_VERSION = 3;
 
 export function hasBaseLayerRole(item) {
   return item.productTags?.layer?.includes('base') ||
-    /언더[\s_-]*셔츠|이너웨어|내복|보정속옷|컴프레션|베이스[\s_-]*레이어|\b(?:under[\s_-]*shirts?|base[\s_-]*layers?|thermal[\s_-]*underwear|compression[\s_-]*(?:tops?|shirts?))\b/i.test(String(item.name || '') + ' ' + String(item.subcategory || ''));
+    /언더[\s_-]*셔츠|언더웨어|이너웨어|내복|속옷|브라[\s_-]*탑|스포츠[\s_-]*브라|브라렛|메리야[스쓰]|메리아스|(?:순면|면)\s*(?:러닝|런닝)(?!\s*용)|컴프레션|베이스[\s_-]*레이어|\b(?:under[\s_-]*shirts?|base[\s_-]*layers?|thermal[\s_-]*underwear|compression[\s_-]*(?:tops?|shirts?))\b/i.test(String(item.name || '') + ' ' + String(item.subcategory || ''));
 }
 
 const rules = {

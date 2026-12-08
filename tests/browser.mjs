@@ -25,8 +25,6 @@ try{
  assert.equal(await b.locator('#closet-count').textContent(),'0');
  await a.locator('.tab-btn[onclick*="closetTab"]').click();
  assert.equal(await a.locator('#trial-import').count(),0);
- await a.locator('#upload-form').evaluate(form=>{form.closest('details').open=true});
- await a.locator('#upload-name').fill('Test Cotton Shirt');
  assert.equal(await a.locator('#capture-image').getAttribute('capture'),'environment');
  const picker=a.waitForEvent('filechooser');
  await a.locator('#take-photo').click();
@@ -34,7 +32,8 @@ try{
  const shirt=await fetch('https://huggingface.co/Prikol5ist/pasma/resolve/5346fc6adf7c345fef3ff0ac84abfc11a210b959/examples/sample_shirt.jpg',{signal:AbortSignal.timeout(25000)});
  assert.equal(shirt.status,200);
  await a.locator('#capture-image').setInputFiles({name:'shirt.jpg',mimeType:'image/jpeg',buffer:Buffer.from(await shirt.arrayBuffer())});
- await a.waitForFunction(()=>!document.getElementById('photo-details').hidden,{},{timeout:90000});
+ await a.waitForFunction(()=>!document.getElementById('upload-submit').disabled,{},{timeout:90000});
+ await a.locator('#upload-name').fill('Test Cotton Shirt');
  assert.equal(await a.locator('#photo-details').evaluate(details=>details.open),false,await a.locator('#photo-analysis').textContent());
  assert.equal(await a.locator('#upload-category').inputValue(),'top');
  assert.equal(await a.locator('#upload-name').inputValue(),'Test Cotton Shirt');

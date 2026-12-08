@@ -5,7 +5,7 @@ import {connectWeatherLocation} from './weather-location.mjs';
 import {connectWeatherPreferences,createWeatherPreferenceRequest} from './weather-preferences.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {connectPresentation} from './presentation-control.mjs';
-import {analyzeGarmentPhoto} from './photo-analysis.mjs';
+import {connectClosetPhoto} from './closet-photo.mjs';
 const config=await (await fetch('/cloud-config.json')).json();
 
 const $=id=>document.getElementById(id);
@@ -125,124 +125,31 @@ async function connect(){
 }
 $('new-user').onclick=async()=>{
  if(!confirm('새 사용자로 전환하면 현재 브라우저에서는 새 빈 옷장을 사용합니다. 계속할까요?'))return;
- try{await newSession();photoForm.reset();await loadCloset();await loadProfile();say('새 사용자의 빈 옷장으로 전환했어요.')}
+ try{photoForm.reset();await newSession();await loadCloset();await loadProfile();say('새 사용자의 빈 옷장으로 전환했어요.')}
  catch(e){say(e.message,true)}
 };
-const cameraInput=$('capture-image'),galleryInput=$('upload-image');
 const photoForm=$('upload-form');
-const photoStatus=$('selected-photo');
-const photoLimit=5*1024*1024;
-
-const analysisDetails=$('photo-details'),analysisSummary=$('photo-analysis');
-let photoRevision=0,photoJob=null,suggestedName='';
-const quickColor=$('photo-color-quick');
-const photoFields=['category','color','season','occasion'];
-const photoLabels={category:'분류',color:'색상',season:'계절',occasion:'용도'};
-function showPhotoSummary(review=[]){
- const values=photoFields.map(key=>$('upload-'+key).selectedOptions[0]?.textContent).filter(Boolean);
- analysisSummary.textContent=values.join(' · ')+(review.length?' / 확인할 항목: '+review.map(key=>photoLabels[key]).join(', '):'');
-}
-let reviewFields=[];
-photoFields.forEach(key=>$('upload-'+key).addEventListener('change',()=>{
- reviewFields=reviewFields.filter(field=>field!==key);
- showPhotoSummary(reviewFields);
-}));
-quickColor.onclick=()=>{
- analysisDetails.open=true;
- $('upload-color').focus();
-};
-$('take-photo').onclick=()=>cameraInput.click();
-$('choose-photo').onclick=()=>galleryInput.click();
-for(const [input,other] of [[cameraInput,galleryInput],[galleryInput,cameraInput]]){
- input.addEventListener('change',()=>{
-  if(!input.files.length)return;
-  other.value='';
-  photoStatus.textContent=input.files[0].name;
-  analyzeSelection();
- });
-}
-photoForm.addEventListener('reset',()=>{
- photoRevision++;photoJob=null;suggestedName='';
- photoStatus.textContent='사진을 찍거나 선택해 주세요.';
- quickColor.hidden=true;reviewFields=[];
- analysisSummary.textContent='';analysisDetails.open=false;analysisDetails.hidden=true;
- $('upload-submit').disabled=false;
-});
-function analyzeSelection(){
- const revision=++photoRevision,generation=epoch;
- const current=()=>revision===photoRevision&&generation===epoch;
- $('upload-submit').disabled=true;
- analysisDetails.hidden=true;analysisDetails.open=false;quickColor.hidden=true;reviewFields=[];
- for(const key of ['category','color','season','occasion'])$('upload-'+key).selectedIndex=0;
- analysisSummary.textContent='사진 속 옷을 분석 중이에요. 처음에는 분석 모델을 불러오는 데 시간이 걸릴 수 있어요.';
- photoJob=(async()=>{
-  const file=await uploadPhoto();
-  if(!current())return null;
-  let modelUnavailable=false;
-  const result=await analyzeGarmentPhoto(file).catch(()=>{modelUnavailable=true;return null;});
-  if(!current())return null;
-  if(result){
-   const name=$('upload-name');
-   if(!name.value.trim()||name.value===suggestedName)name.value=result.name;
-   suggestedName=result.name;
-   for(const key of ['category','color','season','occasion'])$('upload-'+key).value=result[key];
-   reviewFields=result.reviewFields||[];
-   showPhotoSummary(reviewFields);
-   analysisDetails.hidden=false;
-   analysisDetails.open=reviewFields.length>0;
-   quickColor.hidden=false;
-  }else{
-   analysisSummary.textContent=modelUnavailable?"사진 분석 모델을 불러오지 못했어요. 다시 찍거나 자동 분류 항목을 직접 확인해 주세요.":'옷을 확실히 구분하기 어려워요. 옷 한 벌이 화면 가운데 오도록 다시 찍거나 분류를 확인해 주세요.';
-   analysisDetails.hidden=false;analysisDetails.open=true;quickColor.hidden=false;
-  }
-  return file;
- })().catch(error=>{
-  if(current())analysisSummary.textContent=error.message;
-  return null;
- }).finally(()=>{if(current())$('upload-submit').disabled=false;});
-}
-async function uploadPhoto(){
- const file=cameraInput.files[0]||galleryInput.files[0];
- if(!file)throw Error('사진을 먼저 찍거나 선택해주세요.');
- if(['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<=photoLimit)return file;
- const url=URL.createObjectURL(file);
- try{
-  const image=new Image();
-  image.src=url;
-  await image.decode();
-  const scale=Math.min(1,2048/Math.max(image.naturalWidth,image.naturalHeight));
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
-  canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-  const context=canvas.getContext('2d',{alpha:false});
-  context.drawImage(image,0,0,canvas.width,canvas.height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
-  if(blob&&blob.size<=photoLimit)return new File([blob],'closet-photo.jpg',{type:'image/jpeg'});
- }catch{}finally{URL.revokeObjectURL(url)}
- throw Error('이 사진을 열 수 없어요. 카메라로 다시 찍거나 JPG·PNG·WebP 사진을 선택해 주세요.');
-}
-
-photoForm.onsubmit=async e=>{
- e.preventDefault();
- const generation=epoch,revision=photoRevision;
- $('upload-submit').disabled=true;
- try{
-  const file=await (photoJob||uploadPhoto());
-  if(!file||generation!==epoch||revision!==photoRevision)return;
-  const body=new FormData(photoForm);body.set('image',file);
+connectClosetPhoto({
+ async save(body){
   body.set('gender',currentGender);
-  const saved=await api('/closet',{method:'POST',body});
-  if(revision===photoRevision)photoForm.reset();
-  await loadCloset();
-  if(generation!==epoch)return;
+  return api('/closet',{method:'POST',body});
+ },
+ onSaved(saved){
+  const generation=epoch;
   const view=$('closet-new-look');
-  view.hidden=!Number.isSafeInteger(saved.id);
-  view.onclick=()=>{
-   if(!window.showNewClosetLook(saved.id))say('현재 날씨·용도로는 이 옷을 포함한 조합을 만들기 어려워요. 코디 용도를 바꿔 보세요.',true);
-  };
+  view.hidden=true;
   say('내 옷에 등록했어요.');
- }catch(e){say(e.message,true)}finally{if(revision===photoRevision)$('upload-submit').disabled=false;}
-};
+  void loadCloset().then(()=>{
+   if(generation!==epoch)return;
+   view.hidden=!Number.isSafeInteger(saved.id);
+   view.onclick=()=>{
+    if(!window.showNewClosetLook(saved.id))say('현재 날씨·용도로는 이 옷을 포함한 조합을 만들기 어려워요. 코디 용도를 바꿔 보세요.',true);
+   };
+  }).catch(()=>{
+   if(generation===epoch)say('등록을 완료했어요. 목록은 화면을 다시 열면 확인할 수 있어요.');
+  });
+ },
+});
 $('size-form').onsubmit=async e=>{
  e.preventDefault();$('size-save').disabled=true;
  try{await api('/profile',{method:'PUT',body:Object.fromEntries(new FormData(e.target))});say('신체 사이즈를 나만 볼 수 있도록 저장했어요.')}

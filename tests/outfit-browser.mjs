@@ -149,6 +149,43 @@ try {
  });
  assert.equal(await currentTop(),'솔리드 긴소매 드레스 셔츠');
  await page.evaluate(async () => {
+  const products=[
+   [201,'top','순면 민소매 러닝(메리야스)'],[202,'top','러닝 싱글렛'],
+   [203,'top','기능성 러닝 긴소매 티셔츠'],[204,'top','속건 러닝 반팔 티셔츠'],
+   [205,'outer','경량 바람막이 러닝 재킷'],[206,'outer','경량 방수 러닝 재킷'],
+   [207,'bottom','트레이닝 레깅스'],[208,'bottom','러닝 쇼츠'],
+   [209,'shoes','데일리 러닝화'],[210,'shoes','고어텍스 러닝화'],
+  ].map(([id,category,name])=>({id,category,name,gender:'men',color:'black',season:'mild',occasion:'running'}));
+  window.applyPublicCatalog(products);
+  selectOccasion('running',false);
+  window.cloudFetchWeather=async()=>({
+   current_weather:{weathercode:0,temperature:25,windspeed:4},
+   daily:{time:['2026-12-08','2026-12-09'],temperature_2m_min:[9,8],temperature_2m_max:[24,12],
+    weather_code:[0,3],precipitation_probability_max:[0,70]},
+  });
+  await fetchLiveWeather();
+  const singlet=CATALOG_ITEMS.find(item=>item.id===202);
+  if(!rankedCombos.some(combo=>combo.items.some(item=>item.id===202)))throw Error('dry warm singlet missing');
+  if(rankedCombos.some(combo=>combo.items.some(item=>item.id===201)))throw Error('base layer in dry ranks');
+  pinnedGarments.set('top',singlet);
+  chatConditions={mode:'catalog'};
+  forecastDay='tomorrow';
+  await fetchLiveWeather();
+ });
+ assert.equal(await currentTop(),'기능성 러닝 긴소매 티셔츠');
+ assert.equal(await page.locator('#board-img-outer').getAttribute('alt'),'경량 방수 러닝 재킷');
+ assert.equal(await page.locator('#board-img-shoes').getAttribute('alt'),'고어텍스 러닝화');
+ assert.match(await page.locator('#lookbook-reason').textContent(),/비 대비 러닝.*접지 정보 없음/);
+ assert.match(await page.locator('#outfit-pin-status').textContent(),/고정 해제.*싱글렛/);
+ await page.evaluate(async () => {
+  forecastDay='today';
+  window.cloudFetchWeather=async()=>({current_weather:{weathercode:95,temperature:14,windspeed:10}});
+  await fetchLiveWeather();
+ });
+ assert.match(await page.locator('#lookbook-reason').textContent(),/실내 운동/);
+ assert(await page.locator('#lookbook-top').isHidden());
+
+ await page.evaluate(async () => {
   const {connectOperations} = await import('/assets/operations.js');
   const auth = {getSession:async()=>({data:{user:{},session:{token:'mock.session.token'}}})};
   document.getElementById('account-content').hidden = false;
@@ -192,7 +229,7 @@ try {
  await dialog.getByRole('button',{name:'사이트로 돌아가기'}).click();
  assert(await dialog.isHidden());
  assert.deepEqual(errors,[]);
- console.log('PASS: 40 outfit scenarios, garment pinning, interview base layers, admin views, weather verification receipt and report/memo/alert actions.');
+ console.log('PASS: 40 outfit scenarios, rainy-running forecast and wet-weather ranks, garment pinning, interview base layers, admin views, weather verification receipt and report/memo/alert actions.');
 } finally {
  await browser.close();
 }

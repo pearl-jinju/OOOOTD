@@ -228,10 +228,10 @@ function help(){
 }
 function renderOutfit(result){
  const {conditions,weather,reason,mode,shortage,hasOutfit,closetReady}=result;
- const detail=hasOutfit?reason:
+ const detail=reason||(
   mode==='owned'&&!closetReady?'내 옷장 연결을 확인해주세요.':
   mode==='owned'&&shortage.length?'내 옷장에서 조건에 맞는 '+shortage.join('·')+'이(가) 부족해요.':
-  '현재 조건을 모두 만족하는 코디가 없어요. 예산, 제외 조건 또는 고정한 옷을 확인해주세요.';
+  '현재 조건을 모두 만족하는 코디가 없어요. 예산, 제외 조건 또는 고정한 옷을 확인해주세요.');
  const entry=message([conditions,weather,result.budgetLabel,detail].filter(Boolean).join('\n'));
  const row=actions(entry);
  if(!hasOutfit){

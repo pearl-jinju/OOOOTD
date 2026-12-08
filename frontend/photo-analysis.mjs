@@ -99,15 +99,25 @@ function garmentColorEstimate(data,width,height){
 export function garmentColor(data,width,height){
  return garmentColorEstimate(data,width,height).color;
 }
-export async function analyzeGarmentPhoto(file){
- const canvas=document.createElement('canvas');
- canvas.width=canvas.height=size;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});
+export async function prepareGarmentPhoto(file){
  const url=URL.createObjectURL(file);
  try{
   const image=new Image();
   image.src=url;
   await image.decode();
+  const upload=document.createElement('canvas');
+  const uploadScale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight));
+  upload.width=Math.max(1,Math.round(image.naturalWidth*uploadScale));
+  upload.height=Math.max(1,Math.round(image.naturalHeight*uploadScale));
+  const uploadContext=upload.getContext('2d',{alpha:false});
+  uploadContext.fillStyle='#fff';
+  uploadContext.fillRect(0,0,upload.width,upload.height);
+  uploadContext.drawImage(image,0,0,upload.width,upload.height);
+  const jpeg=new Promise(resolve=>upload.toBlob(resolve,'image/jpeg',0.84));
+
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const scale=size/Math.max(image.naturalWidth,image.naturalHeight);
   const w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
   const x=Math.floor((size-w)/2),y=Math.floor((size-h)/2);
@@ -115,21 +125,26 @@ export async function analyzeGarmentPhoto(file){
   ctx.fillRect(0,0,size,size);
   ctx.drawImage(image,x,y,w,h);
   const rgba=ctx.getImageData(0,0,size,size).data;
-  const plane=size*size;
-  const data=new Float32Array(plane*3);
-  for(let i=0;i<plane;i++){
-   for(let c=0;c<3;c++)data[c*plane+i]=rgba[4*i+c]/255;
-  }
-  const {session,Tensor}=await loadModel();
-  const output=await session.run({image:new Tensor('float32',data,[1,3,size,size])});
-  const scores=output.prob_type.data;
-  const type=scores.indexOf(Math.max(...scores));
-  const garment=garments[type];
-  if(!garment||scores[type]<0.35)return null;
-  const [label,category,season,occasion]=garment;
-  const {color,needsReview}=garmentColorEstimate(ctx.getImageData(x,y,w,h).data,w,h);
-  const runnerUp=Math.max(...Array.from(scores).filter((_,i)=>i!==type));
-  return {name:CLOTHING_COLORS[color][0]+' '+label,category,color,season,occasion,
-   reviewFields:[...(scores[type]<.55||scores[type]-runnerUp<.12?['category']:[]),...(needsReview?['color']:[])]};
+  const {color,needsReview:colorNeedsReview}=garmentColorEstimate(ctx.getImageData(x,y,w,h).data,w,h);
+  const blob=await jpeg;
+  if(!blob||blob.size>5*1024*1024)throw Error('사진 용량을 줄이지 못했어요.');
+  return {file:new File([blob],'closet-photo.jpg',{type:'image/jpeg'}),color,colorNeedsReview,
+   async classify(){
+    const plane=size*size;
+    const data=new Float32Array(plane*3);
+    for(let i=0;i<plane;i++){
+     for(let c=0;c<3;c++)data[c*plane+i]=rgba[4*i+c]/255;
+    }
+    const {session,Tensor}=await loadModel();
+    const output=await session.run({image:new Tensor('float32',data,[1,3,size,size])});
+    const scores=output.prob_type.data;
+    const type=scores.indexOf(Math.max(...scores));
+    const garment=garments[type];
+    if(!garment||scores[type]<0.35)return null;
+    const [label,category,season,occasion]=garment;
+    const runnerUp=Math.max(...Array.from(scores).filter((_,i)=>i!==type));
+    return {label,category,season,occasion,
+     reviewFields:[...(scores[type]<.55||scores[type]-runnerUp<.12?['category']:[]),...(colorNeedsReview?['color']:[])]};
+   }};
  }finally{URL.revokeObjectURL(url);}
 }
