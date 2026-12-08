@@ -1,6 +1,7 @@
 {
   "apiUrl": "https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech",
   "authUrl": "https://ep-frosty-water-azilh1rg.neonauth.c-3.ap-southeast-1.aws.neon.tech/ooootd/auth",
+  "presentationRecoveryApiUrl": "https://ooootd-presentation-demo.onrender.com/original-site-api",
   "catalogSchedule": {
     "label": "매주 월요일 오전 9시 자동 수집",
     "checkedOn": "2026-12-08"

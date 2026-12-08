@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech https://ooootd-presentation-demo.onrender.com; base-uri 'none'; form-action 'none'">
   <title>OOOOTD 발표</title>
   <meta name="description" content="날씨와 옷장 기반 추천 서비스 OOOOTD의 발표와 질의응답">
   <link rel="stylesheet" href="/presentation/style.css?v=combined-15">
@@ -257,6 +257,6 @@ const requestedIndex=Number.isInteger(requested)&&requested>0?requested-1:0;
 show(audience?0:requestedIndex);
 if(!audience&&session.get('captures')==='1'&&pages[index].querySelector('video'))openCaptures();
 </script>
-<script type="module" src="/assets/presentation-public.js?v=1"></script>
+<script type="module" src="/assets/presentation-public.js?v=recovery"></script>
 </body>
 </html>

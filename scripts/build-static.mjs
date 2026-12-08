@@ -36,8 +36,11 @@ async function readPublicConfig(root) {
  } catch {
   throw Error('cloud-config.json must be a readable JSON file.');
  }
- if(!matchesKeys(config, ['apiUrl', 'authUrl', 'catalogSchedule'])
+ const configKeys = ['apiUrl', 'authUrl', 'catalogSchedule'];
+ if(config && Object.hasOwn(config, 'presentationRecoveryApiUrl')) configKeys.push('presentationRecoveryApiUrl');
+ if(!matchesKeys(config, configKeys)
   || !publicHttpsUrl(config.apiUrl) || !publicHttpsUrl(config.authUrl)
+  || (configKeys.includes('presentationRecoveryApiUrl') && !publicHttpsUrl(config.presentationRecoveryApiUrl))
   || !matchesKeys(config.catalogSchedule, ['label', 'checkedOn'])
   || typeof config.catalogSchedule.label !== 'string'
   || typeof config.catalogSchedule.checkedOn !== 'string') {

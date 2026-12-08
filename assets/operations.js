@@ -2,6 +2,7 @@ import {connectMemberAdmin} from './member-admin.js?v=member-traffic';
 import {connectWeatherVerification} from './weather-verification.js?v=course';
 import {fetchAutomationRuns,formatRunTime,renderAutomationReports,runStatus} from './automation-report.js?v=catalog-rollup';
 import {attachLaunchMember} from './site-launch.js?v=1';
+import {createPresentationTransport} from './presentation-state.js';
 
 export async function memberApiHeaders(auth) {
  if (!auth) return {};
@@ -16,7 +17,7 @@ export async function memberApiHeaders(auth) {
  }
 }
 
-export function connectOperations(auth, apiUrl, presentation) {
+export function connectOperations(auth, apiUrl, presentation, request = createPresentationTransport({apiUrl})) {
  const panel = document.getElementById('operations');
  const open = document.getElementById('operations-open');
  const status = document.getElementById('operations-status');
@@ -40,9 +41,9 @@ export function connectOperations(auth, apiUrl, presentation) {
  let courseUi;
 
  async function authorizedRequest(session,path,method = 'GET',body) {
-  const send = token => fetch(apiUrl+path,{
+  const send = token => request(path,{
    method, headers:{Authorization:'Bearer '+token,...(body ? {'Content-Type':'application/json'} : {})},
-   body:body ? JSON.stringify(body) : undefined, signal:AbortSignal.timeout(15000),
+   body:body ? JSON.stringify(body) : undefined,
   });
   const sessionToken = session.data.session?.token;
   let response;

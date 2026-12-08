@@ -1,7 +1,7 @@
 import {watchPresentation,redirectToPresentation,isPresentationControl,presentationControlUrl} from '../assets/presentation-state.js';
 import {PRESENTATION_SLIDE_COUNT} from '../shared/presentation-config.mjs';
 
-export function connectPresentation(apiUrl){
+export function connectPresentation(request){
  const byId=id=>document.getElementById('presentation-'+id);
  const dialog=byId('controls'), start=byId('start'), prev=byId('prev'), next=byId('next');
  const stop=byId('stop'), counter=byId('count'), status=byId('status');
@@ -25,7 +25,7 @@ export function connectPresentation(apiUrl){
   render();
   if(state.active&&!publicDemo&&!controlLink&&!controller)redirectToPresentation();
  }
- const refresh=watchPresentation(apiUrl,showCurrent);
+ const refresh=watchPresentation(request,showCurrent);
 
  async function command(action,direction){
   if(!adminRequest||pending)return;

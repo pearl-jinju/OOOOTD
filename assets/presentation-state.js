@@ -23,14 +23,53 @@ export function returnFromPresentation(){
  location.replace(route);
 }
 
-export function watchPresentation(apiUrl,onState){
+const statePath='/presentation/state';
+const controlPath='/admin/presentation';
+const memberActivityPath='/member/activity';
+const quotaCode='functions_free_tier_allowance_exhausted';
+const recoveryWindowMs=10000;
+
+async function isFunctionsQuota(response){
+ if(response.status!==402)return false;
+ try{return (await response.clone().json())?.code===quotaCode;}
+ catch{return false;}
+}
+
+export function createPresentationTransport({apiUrl,presentationRecoveryApiUrl},send=fetch){
+ let primaryUnavailableUntil=0;
+ return async function request(path,{timeout=15000,...options}={}){
+  const to=base=>send(base+path,{...options,signal:AbortSignal.timeout(timeout)});
+  const recoverable=path===statePath||path===controlPath||path===memberActivityPath;
+  if(!presentationRecoveryApiUrl||!recoverable)return to(apiUrl);
+  // A failed write can already have changed the slide. Select the verified recovery
+  // endpoint before sending the command; only an explicit quota response may retry it.
+  if(path===controlPath&&Date.now()<primaryUnavailableUntil)return to(presentationRecoveryApiUrl);
+  async function recover(){
+   const response=await to(presentationRecoveryApiUrl);
+   if(response.ok&&path!==controlPath)primaryUnavailableUntil=Date.now()+recoveryWindowMs;
+   return response;
+  }
+  let response;
+  try{response=await to(apiUrl);}
+  catch(error){
+   if(path===controlPath||!(error instanceof TypeError||error?.name==='TimeoutError'))throw error;
+   return recover();
+  }
+  if(await isFunctionsQuota(response))return recover();
+  if(path===statePath||path===memberActivityPath)primaryUnavailableUntil=0;
+  return response;
+ };
+}
+
+export function watchPresentation(transport,onState){
+ const request=typeof transport==='string'?createPresentationTransport({apiUrl:transport}):transport;
  let timer,inFlight=false,active=false;
  async function check(){
   if(inFlight||document.hidden)return;
   clearTimeout(timer);
   inFlight=true;
   try{
-   const response=await fetch(apiUrl+'/presentation/state',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+   const response=await request(statePath,{cache:'no-store',timeout:4500});
    if(!response.ok)return;
    const result=await response.json();
    if(typeof result.active!=='boolean'||!Number.isInteger(result.index)||!Number.isInteger(result.revision))return;

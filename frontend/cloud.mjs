@@ -5,6 +5,7 @@ import {connectWeatherLocation} from './weather-location.mjs';
 import {connectWeatherPreferences,createWeatherPreferenceRequest} from './weather-preferences.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {connectPresentation} from './presentation-control.mjs';
+import {createPresentationTransport} from '../assets/presentation-state.js';
 import {connectClosetPhoto} from './closet-photo.mjs';
 const startup=await window.ooootdCatalogStartup;
 delete window.ooootdCatalogStartup;
@@ -89,8 +90,9 @@ window.cancelAutomaticLocation=connectWeatherLocation({
   else weatherPreferences?.rememberGuestCity(city);
  },
 });
-const presentation=connectPresentation(config.apiUrl);
-const refreshOperations=auth ? connectOperations(auth,config.apiUrl,presentation) : null;
+const presentationRequest=createPresentationTransport(config);
+const presentation=connectPresentation(presentationRequest);
+const refreshOperations=auth ? connectOperations(auth,config.apiUrl,presentation,presentationRequest) : null;
 connectAccount(auth,user=>{
  window.ooootdChatAccount=user?.id??null;
  window.ooootdSetChatAccount?.();
