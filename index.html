@@ -3,10 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script id="catalog-startup">
+    window.ooootdCatalogStartup = fetch('/cloud-config.json').then(async response => {
+      if (!response.ok) return null;
+      const config = await response.json();
+      if (typeof config?.apiUrl !== 'string') return null;
+      const catalog = fetch(config.apiUrl + '/catalog', {signal:AbortSignal.timeout(20000)}).catch(() => null);
+      return {config, catalog};
+    }).catch(() => null);
+  </script>
   <script type="module" async src="/assets/site-launch.js?v=1"></script>
   <title>OOOOTD - 날씨 & 옷장 기반 쉬운 맞춤 코디 추천</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     :root {
       --primary: #0f172a;
@@ -3052,27 +3060,51 @@
       });
     }
 
-    function downloadOotdCard() {
+    let cardRendererRequest;
+    function loadCardRenderer() {
+      if (!cardRendererRequest) {
+        cardRendererRequest = new Promise((resolve,reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+          script.onload = () => {
+            if (typeof window.html2canvas === 'function') resolve(window.html2canvas);
+            else reject(new Error('Card renderer unavailable'));
+          };
+          script.onerror = () => reject(new Error('Card renderer unavailable'));
+          document.head.append(script);
+        }).catch(error => {
+          cardRendererRequest = undefined;
+          throw error;
+        });
+      }
+      return cardRendererRequest;
+    }
+
+    async function downloadOotdCard() {
       const container = document.querySelector('.fitting-room-card');
       const btn = document.querySelector('[onclick="downloadOotdCard()"]');
+      if (btn.disabled) return;
       const originalText = btn.innerHTML;
+      btn.disabled = true;
       btn.innerHTML = '<span class="spinner"></span> 캡처 중...';
-
-      html2canvas(container, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        useCORS: true
-      }).then(canvas => {
+      try {
+        const renderCard = await loadCardRenderer();
+        const canvas = await renderCard(container, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true
+        });
         const link = document.createElement('a');
         link.download = `OOOOTD-${forecastDay}-${currentGender}-${currentOccasion}-${new Date().toISOString().slice(0,10)}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        btn.innerHTML = originalText;
-      }).catch(err => {
+      } catch(err) {
         console.error('캡처 에러:', err);
         alert('카드 저장 중 문제가 발생했습니다.');
+      } finally {
         btn.innerHTML = originalText;
-      });
+        btn.disabled = false;
+      }
     }
 
     function switchTab(tabId, btn) {
@@ -3226,7 +3258,7 @@
       if(!activeOutfitDemo)fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=combined-15-recovery"></script>
+  <script type="module" src="/assets/cloud.js?v=mobile-first"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
   <script type="module" src="/assets/outfit-chat.js?v=chat-context"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>

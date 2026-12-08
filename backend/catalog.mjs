@@ -1,5 +1,6 @@
 import {OCCASIONS,CATEGORIES,appropriate,tagsFor,coverage,withCatalogAudience} from '../shared/outfits.mjs';
 import {withProductTags, PRODUCT_TAG_VERSION} from '../shared/product-tags.mjs';
+import {RequestError,databaseErrorCode} from './request-error.mjs';
 const ROOTS={outer:['002'],top:['001'],bottom:['003','100'],shoes:['103']};
 export function walk(node,out=[]){
  if(Array.isArray(node))for(const v of node)walk(v,out);
@@ -126,10 +127,10 @@ async function saveBatch(pool,items,kind,extra={}){
 }
 export async function refreshCatalog(pool){
  try{return await saveBatch(pool,await collectCatalog(),'catalog_refresh')}
- catch(e){await pool.query("INSERT INTO agent_runs(kind,status,details) VALUES('catalog_refresh','failed',$1)",[JSON.stringify({message:e.message})]);throw e}
+ catch(e){await pool.query("INSERT INTO agent_runs(kind,status,details) VALUES('catalog_refresh','failed',$1)",[JSON.stringify({message:'상품 수집 실패',code:databaseErrorCode(e)})]);throw e}
 }
 export async function expandCatalog(pool,occasion){
- if(!OCCASIONS.some(o=>o.id===occasion))throw Object.assign(Error('Unknown outfit type'),{status:400});
+ if(!OCCASIONS.some(o=>o.id===occasion))throw new RequestError('Unknown outfit type');
  const c=await pool.connect();let shouldCollect=false;
  try{
   await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(7100301)');
@@ -139,7 +140,7 @@ export async function expandCatalog(pool,occasion){
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
  if(!shouldCollect)return {throttled:true};
  try{return await saveBatch(pool,await collectCatalog({occasion,minimum:0}),'catalog_expand',{occasion})}
- catch(e){await pool.query("INSERT INTO agent_runs(kind,status,details) VALUES('catalog_expand','failed',$1)",[JSON.stringify({occasion,message:e.message})]);throw e}
+ catch(e){await pool.query("INSERT INTO agent_runs(kind,status,details) VALUES('catalog_expand','failed',$1)",[JSON.stringify({occasion,message:'추가 상품 수집 실패',code:databaseErrorCode(e)})]);throw e}
 }
 export async function checkPrices(pool,ids){
  const {rows}=await pool.query('SELECT id,data,updated_at FROM catalog_items WHERE id=ANY($1::bigint[])',[ids]);

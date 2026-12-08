@@ -24,9 +24,9 @@ const deferred = () => {
  return {promise, resolve};
 };
 
-async function setup({catalog,openPath='/',viewport={width:375,height:812}}) {
+async function setup({catalog,cloudBundle,openPath='/',viewport={width:375,height:812}}) {
  const page=await browser.newPage({viewport,reducedMotion:'reduce'});
- const calls={catalog:0,weather:0,allowedWrites:[]};
+ const calls={catalog:0,weather:0,renderer:0,allowedWrites:[]};
  page.on('pageerror',error=>errors.push(error.message));
  page.on('console',message=>{
   if(message.type()==='error'&&!message.text().includes('the server responded with a status of 503'))errors.push(message.text());
@@ -35,6 +35,10 @@ async function setup({catalog,openPath='/',viewport={width:375,height:812}}) {
   const request=route.request();
   const url=new URL(request.url());
   if(url.origin!==origin){
+   if(url.pathname.endsWith('/html2canvas.min.js')){
+    calls.renderer++;
+    return route.fulfill({contentType:'text/javascript',body:'window.html2canvas=async()=>document.createElement("canvas");'});
+   }
    if(request.resourceType()==='image'&&capture&&url.hostname==='image.msscdn.net'){
     try{
      const image=await route.fetch({timeout:3500,maxRetries:0});
@@ -58,6 +62,7 @@ async function setup({catalog,openPath='/',viewport={width:375,height:812}}) {
   if(url.pathname==='/closet')return route.fulfill({json:{items:[]}});
   if(url.pathname==='/profile')return route.fulfill({json:{sizes:{}}});
   if(url.pathname.startsWith('/assets/')&&!url.pathname.includes('..')){
+   if(url.pathname==='/assets/cloud.js')await cloudBundle;
    const type=mime[extname(url.pathname)];
    if(type){
     try{return route.fulfill({contentType:type,body:await read(url.pathname.slice(1))});}
@@ -66,7 +71,7 @@ async function setup({catalog,openPath='/',viewport={width:375,height:812}}) {
   }
   return route.fulfill({status:204});
  });
- await page.goto(origin+openPath,{waitUntil:'domcontentloaded'});
+ await page.goto(origin+openPath,{waitUntil:cloudBundle?'commit':'domcontentloaded'});
  return {page,calls};
 }
 
@@ -129,10 +134,36 @@ try{
  assert.ok(calls.weather>0);
  await page.close();
 
- const deep=await setup({catalog:async()=>({json:{items:products}}),openPath:'/?demo=daily'});
+ const cloudGate=deferred();
+ const catalogStarted=deferred();
+ const deep=await setup({
+  openPath:'/?demo=daily',
+  cloudBundle:cloudGate.promise,
+  catalog:async()=>{catalogStarted.resolve();return {json:{items:products}};}
+ });
+ let catalogTimeout;
+ try{
+  await Promise.race([
+   catalogStarted.promise,
+   new Promise((_,reject)=>{catalogTimeout=setTimeout(()=>reject(Error('Catalog should start before the cloud bundle loads')),2500);})
+  ]);
+ }finally{
+  clearTimeout(catalogTimeout);
+  cloudGate.resolve();
+ }
+ assert.equal(deep.calls.catalog,1);
  await deep.page.locator('#first-look-status').filter({hasText:'코디를 준비했어요'}).waitFor();
  assert.equal(await deep.page.locator('#account-guest').getAttribute('aria-pressed'),'true');
  assert.match(await deep.page.locator('#lookbook-demo-source').textContent(),/예시 날씨 18°C.*공개 상품/);
+ assert.equal(deep.calls.catalog,1);
+ assert.equal(deep.calls.renderer,0);
+ await deep.page.locator('.lookbook-options summary').click();
+ const [downloaded]=await Promise.all([
+  deep.page.waitForEvent('download',{timeout:10000}),
+  deep.page.locator('[onclick="downloadOotdCard()"]').click({timeout:8000})
+ ]);
+ assert.match(downloaded.suggestedFilename(),/^OOOOTD-.*\.png$/);
+ assert.equal(deep.calls.renderer,1);
  await deep.page.close();
 
  const empty=await setup({catalog:async()=>({json:{items:[]}}),openPath:'/?demo=interview'});

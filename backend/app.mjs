@@ -3,11 +3,14 @@ import {createChatHandler} from './chat.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {requestForecast,verifyWeatherProvider} from './weather-verification.mjs';
 import {weatherPreferences} from './weather-preferences.mjs';
-import {gzipSync} from 'node:zlib';
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
+import {RequestError,databaseErrorCode} from './request-error.mjs';
 import {OCCASIONS as OUTFIT_TYPES} from '../shared/outfits.mjs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {parseTriggerDelivery} from '@neon/functions/triggers';
 import {attributes,refreshCatalog,checkPrices,expandCatalog,withCatalogTags} from './catalog.mjs';
+const compressCatalog=promisify(gzip);
 export const BUCKET='closet-images';
 const CATEGORIES=['outer','top','bottom','shoes'],GENDERS=['men','women'];
 const COLORS=Object.keys(CLOTHING_COLORS);
@@ -15,19 +18,41 @@ const SEASONS=['winter','chilly','mild','warm','hot'];
 const OCCASIONS=OUTFIT_TYPES.map(occasion=>occasion.id);
 export function validateMetadata(input){
  const name=String(input.name||'').trim().slice(0,160);
- if(!name||!CATEGORIES.includes(input.category)||!GENDERS.includes(input.gender)||!COLORS.includes(input.color)||!SEASONS.includes(input.season)||!OCCASIONS.includes(input.occasion))throw Object.assign(Error('옷 정보를 확인해주세요.'),{status:400});
+ if(!name||!CATEGORIES.includes(input.category)||!GENDERS.includes(input.gender)||!COLORS.includes(input.color)||!SEASONS.includes(input.season)||!OCCASIONS.includes(input.occasion))throw new RequestError('옷 정보를 확인해주세요.');
  return {name,category:input.category,gender:input.gender,color:input.color,season:input.season,occasion:input.occasion};
 }
 export function imageType(bytes){
  if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return ['image/jpeg','jpg'];
  if(bytes[0]===137&&Buffer.from(bytes.subarray(1,8)).toString('hex')==='504e470d0a1a0a')return ['image/png','png'];
  if(Buffer.from(bytes.subarray(0,4)).toString()==='RIFF'&&Buffer.from(bytes.subarray(8,12)).toString()==='WEBP')return ['image/webp','webp'];
- throw Object.assign(Error('JPG·PNG·WebP 이미지가 필요합니다.'),{status:400});
+ throw new RequestError('JPG·PNG·WebP 이미지가 필요합니다.');
 }
 export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOptions,writeWeatherAudit=entry=>console.info(JSON.stringify(entry)),allowedOrigins=['https://ooootd.onrender.com','http://localhost:4173']}){
  const weatherCache=new Map();
  const chat=createChatHandler(chatOptions);
- let catalogCache=null;
+ let catalogCache=null,catalogLoading=null;
+ function invalidateCatalog(){
+  catalogCache=null;
+  catalogLoading=null;
+ }
+ async function loadCatalog(){
+  if(catalogCache&&Date.now()-catalogCache.time<15000)return catalogCache;
+  if(catalogLoading)return catalogLoading;
+  const pending=Promise.all([
+   pool.query('SELECT data FROM catalog_items WHERE active=true ORDER BY id'),
+   pool.query("SELECT status,created_at FROM agent_runs WHERE kind IN ('catalog_refresh','catalog_expand') AND status='success' ORDER BY id DESC LIMIT 1"),
+  ]).then(async ([{rows},{rows:[run]}])=>{
+   const lastRun=run?{status:run.status,created_at:run.created_at}:null;
+   const json=JSON.stringify({items:rows.map(r=>withCatalogTags(r.data)),lastRun});
+   const catalog={json,gzip:await compressCatalog(json),time:Date.now()};
+   if(catalogLoading===pending)catalogCache=catalog;
+   return catalog;
+  }).finally(()=>{
+   if(catalogLoading===pending)catalogLoading=null;
+  });
+  catalogLoading=pending;
+  return pending;
+ }
  async function resolveSession(request){
    const token=request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
    let userId;
@@ -77,7 +102,7 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
    if(path==='/cron/catalog'&&request.method==='POST'){
     const parsed=await parseTriggerDelivery(request);
     if(!parsed.ok||parsed.invocation.type!=='schedule')return reply({error:'Unauthorized trigger'},401);
-    const result=await refreshCatalog(pool);catalogCache=null;return reply(result);
+    const result=await refreshCatalog(pool);invalidateCatalog();return reply(result);
    }
    if(path==='/weather/verification'&&request.method==='POST'){
     return await verifyWeatherProvider(request,{resolveSession,pool,weatherFetch,writeWeatherAudit,reply});
@@ -102,16 +127,11 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
    }
    // This route contains only the public shopping catalog, never user clothes.
    if(path==='/catalog'&&request.method==='GET'){
-    if(catalogCache&&Date.now()-catalogCache.time<15000){
-     if(request.headers.get('accept-encoding')?.includes('gzip'))return new Response(catalogCache.gzip,{headers:{...headers,'Content-Type':'application/json','Content-Encoding':'gzip'}});
-     return new Response(catalogCache.json,{headers:{...headers,'Content-Type':'application/json'}});
-    }
-    const {rows}=await pool.query('SELECT data FROM catalog_items WHERE active=true ORDER BY id');
-    const {rows:runs}=await pool.query("SELECT status,created_at,details FROM agent_runs WHERE kind IN ('catalog_refresh','catalog_expand') AND status='success' ORDER BY id DESC LIMIT 1");
-    const json=JSON.stringify({items:rows.map(r=>withCatalogTags(r.data)),lastRun:runs[0]||null});
-    catalogCache={time:Date.now(),json,gzip:gzipSync(json)};
-    if(request.headers.get('accept-encoding')?.includes('gzip'))return new Response(catalogCache.gzip,{headers:{...headers,'Content-Type':'application/json','Content-Encoding':'gzip'}});
-    return new Response(json,{headers:{...headers,'Content-Type':'application/json'}});
+    const catalog=await loadCatalog();
+    const acceptsGzip=request.headers.get('accept-encoding')?.includes('gzip');
+    const responseHeaders={...headers,'Vary':'Origin, Accept-Encoding','Content-Type':'application/json'};
+    if(acceptsGzip)responseHeaders['Content-Encoding']='gzip';
+    return new Response(acceptsGzip?catalog.gzip:catalog.json,{headers:responseHeaders});
    }
    if(path==='/session'&&request.method==='POST'){
     const token=randomBytes(32).toString('base64url');
@@ -135,7 +155,7 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
    if(request.method==='POST'&&(path==='/chat/interpret'||path==='/chat/transcribe'))return await chat(request,path,userId,reply);
    if(path==='/catalog/expand'&&request.method==='POST'){
     const {occasion}=await request.json();
-    const result=await expandCatalog(pool,occasion);catalogCache=null;return reply(result);
+    const result=await expandCatalog(pool,occasion);invalidateCatalog();return reply(result);
    }
    if(path==='/session/transfer'&&request.method==='POST'){
     const claim=randomBytes(24).toString('base64url');
@@ -209,8 +229,9 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
    }
    return reply({error:'Not found'},404);
   }catch(e){
-   console.error('API failed',e.code||e.name,String(e.message).replace(/postgres(?:ql)?:\/\/[^\s]+/g,'[connection]').slice(0,300));
-   return reply({error:e.status?e.message:'요청 처리에 실패했습니다. 잠시 후 다시 시도해주세요.'},e.status||500);
+   if(e instanceof RequestError)return reply({error:e.message},400);
+   console.error('OOOOTD API failed',databaseErrorCode(e));
+   return reply({error:'요청 처리에 실패했습니다. 잠시 후 다시 시도해주세요.'},500);
   }
  }};
 }

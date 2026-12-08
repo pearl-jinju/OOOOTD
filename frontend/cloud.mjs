@@ -6,7 +6,10 @@ import {connectWeatherPreferences,createWeatherPreferenceRequest} from './weathe
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {connectPresentation} from './presentation-control.mjs';
 import {connectClosetPhoto} from './closet-photo.mjs';
-const config=await (await fetch('/cloud-config.json')).json();
+const startup=await window.ooootdCatalogStartup;
+delete window.ooootdCatalogStartup;
+const config=startup?.config??await (await fetch('/cloud-config.json')).json();
+let initialCatalogRequest=startup?.catalog;
 
 const $=id=>document.getElementById(id);
 const attemptedExpansion=new Set();
@@ -166,8 +169,10 @@ function loadCatalog(){
  window.setPublicCatalogState('loading');
  pendingCatalog=(async()=>{
   try{
-   const r=await fetch(config.apiUrl+'/catalog',{signal:AbortSignal.timeout(20000)});
-   if(!r.ok)throw Error();
+   const request=initialCatalogRequest??fetch(config.apiUrl+'/catalog',{signal:AbortSignal.timeout(20000)});
+   initialCatalogRequest=undefined;
+   const r=await request;
+   if(!r?.ok)throw Error();
    const data=await r.json();
    if(!Array.isArray(data.items))throw Error();
    window.applyPublicCatalog(data.items);
