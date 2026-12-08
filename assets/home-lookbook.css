@@ -168,31 +168,3 @@ body { background: var(--home-paper); }
   .fitting-room-title .owned-badge { font-size: .68rem; padding-inline: 5px; }
   .lookbook-title-actions #favorite-outfit > span { display: none; }
 }
-
-.account-login-dialog {
-  width: min(400px, calc(100% - 24px));
-  max-width: none;
-  padding: 22px;
-  border: 1px solid #d9d3ea;
-  border-radius: 16px;
-  background: #fff;
-  color: #272137;
-  box-shadow: 0 20px 65px #231b3733;
-}
-.account-login-dialog::backdrop { background: #231b3780; }
-.account-login-dialog h2 { margin: 0 0 14px; font-size: 1.18rem; }
-.account-login-dialog form { display: grid; gap: 8px; }
-.account-login-dialog label { font-size: .9rem; font-weight: 650; }
-.account-login-dialog input {
-  width: 100%; min-height: 42px; margin-bottom: 5px; padding: 7px 10px;
-  border: 1px solid #d9d3ea; border-radius: 8px; color: inherit; font: inherit;
-}
-.account-login-dialog :focus-visible { outline: 2px solid #6950a1; outline-offset: 2px; }
-#account-login-status { margin: 0; font-size: .88rem; color: #5a4c6d; }
-.account-login-actions { display: flex; gap: 8px; margin-top: 4px; }
-.account-login-actions button {
-  min-height: 42px; padding: 7px 14px; border: 1px solid #d9d3ea;
-  border-radius: 8px; background: #fff; color: #272137; font: inherit; cursor: pointer;
-}
-#account-submit { border-color: #544086; background: #544086; color: #fff; }
-#account-submit:disabled { opacity: .65; cursor: wait; }
