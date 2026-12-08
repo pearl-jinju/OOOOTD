@@ -1,0 +1,1 @@
+export const PRESENTATION_SLIDE_COUNT=4;

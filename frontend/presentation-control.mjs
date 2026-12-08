@@ -1,13 +1,15 @@
 import {watchPresentation,redirectToPresentation} from '../assets/presentation-state.js';
+import {PRESENTATION_SLIDE_COUNT} from '../shared/presentation-config.mjs';
 
 export function connectPresentation(apiUrl){
  const byId=id=>document.getElementById('presentation-'+id);
  const dialog=byId('controls'), start=byId('start'), prev=byId('prev'), next=byId('next');
  const stop=byId('stop'), counter=byId('count'), status=byId('status');
  const controlLink=new URLSearchParams(location.search).get('presentation')==='control';
+ const publicDemo=!controlLink&&location.pathname==='/'&&window.ooootdDemoRequested===true;
  const authDeadline=Date.now()+5000;
  let adminRequest=null,checkedRole=false,controller=false,pending=false;
- let current={id:null,active:false,index:0,total:10,revision:-1};
+ let current={id:null,active:false,index:0,total:PRESENTATION_SLIDE_COUNT,revision:-1};
 
  function render(){
   start.hidden=current.active;
@@ -19,9 +21,10 @@ export function connectPresentation(apiUrl){
  }
  function showCurrent(state){
   if(state.revision<current.revision)return;
-  current=state;
+  const total=Number.isInteger(state.total)&&state.total>0?Math.min(state.total,PRESENTATION_SLIDE_COUNT):PRESENTATION_SLIDE_COUNT;
+  current={...state,total,index:Math.max(0,Math.min(state.index,total-1))};
   render();
-  if(state.active&&!controller&&(!controlLink||checkedRole||Date.now()>authDeadline))redirectToPresentation();
+  if(state.active&&!publicDemo&&!controller&&(!controlLink||checkedRole||Date.now()>authDeadline))redirectToPresentation();
  }
  const refresh=watchPresentation(apiUrl,showCurrent);
 
@@ -61,7 +64,7 @@ export function connectPresentation(apiUrl){
   if(!request){
    controller=false;
    if(dialog.open)dialog.close();
-   if(wasController&&current.active)redirectToPresentation();
+   if(wasController&&current.active&&!publicDemo)redirectToPresentation();
   }else if(controlLink&&!controller){open(false);}
  }
  start.addEventListener('click',()=>command('start'));

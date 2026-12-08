@@ -4,156 +4,97 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
-  <title>OOOOTD 발표</title>
-  <link rel="stylesheet" href="/presentation/style.css?v=wet-weather">
+  <title>OOOOTD 포트폴리오 발표</title>
+  <meta name="description" content="날씨와 내 옷장을 기준으로 오늘의 코디를 고르는 OOOOTD의 4장 포트폴리오">
+  <link rel="stylesheet" href="/presentation/style.css?v=portfolio-four">
 </head>
-<body class="local">
+<body>
 <main>
 <div class="stage" id="stage">
-  <section class="slide cover dark" aria-label="1장">
-    <p class="wordmark">OOOOTD</p>
-    <h1>오늘 뭐 입지?</h1>
-    <p class="sub">날씨를 보고, 갈 곳을 고르면<br>내 옷으로 오늘의 코디를 제안합니다.</p>
-    <img alt="울 코트와 니트로 구성한 겨울 코디 화보" src="/presentation/media/cover.webp" fetchpriority="high" width="1199" height="1312">
-  </section>
-
-  <section class="slide" aria-label="2장" hidden>
-    <p class="chapter">사용 흐름</p>
-    <h1>내 옷부터 고르는 코디</h1>
-    <p class="sub">날씨와 일정은 같아도, 어떤 옷을 쓸지는 내가 정합니다.</p>
-    <div class="split">
-      <div class="scenario"><p>시연 상황</p><blockquote>“내일 서울에서<br>면접이 있어요.”</blockquote></div>
-      <dl class="rows">
-        <div><dt>내 옷만</dt><dd>등록한 옷으로 조합합니다.</dd></div>
-        <div><dt>내 옷 + 부족한 옷</dt><dd>비어 있는 품목에 공개 상품을 제안합니다.</dd></div>
-        <div><dt>추천의상</dt><dd>옷장이 비어 있어도 코디를 둘러볼 수 있습니다.</dd></div>
+  <section class="slide cover dark" aria-label="1장 문제와 대상">
+    <div class="cover-copy">
+      <p class="brand">OOOOTD</p>
+      <h1>내 옷장에서 고르는<br>오늘의 코디</h1>
+      <p class="sub">출근이나 외출을 앞두고 날씨와 일정에 맞는 조합을 찾는 사람을 위한 서비스입니다.</p>
+      <dl class="comparison">
+        <div><dt>사용 전</dt><dd>예보를 확인한 뒤 옷장 앞에서 여러 벌을 대 봅니다.</dd></div>
+        <div><dt>사용 후</dt><dd>기온과 용도를 고르면 입을 조합과 부족한 품목을 확인할 수 있습니다.</dd></div>
       </dl>
+      <p class="differentiator">보유한 옷을 우선 조합하고, 부족한 품목에만 공개 상품을 제안합니다.</p>
+      <a class="cta" href="https://ooootd.onrender.com/?demo=daily" target="_blank" rel="noopener">게스트로 코디 체험</a>
+      <a class="site-link" href="https://ooootd.onrender.com/" target="_blank" rel="noopener">ooootd.onrender.com</a>
     </div>
+    <img class="cover-image" alt="울 코트와 니트로 구성한 겨울 코디 화보" src="/presentation/media/cover.webp" width="1199" height="1312" fetchpriority="high">
   </section>
 
-  <section class="slide" aria-label="3장" hidden>
-    <p class="chapter">화면 시연</p>
-    <h1>같은 6°C, 일상생활 코디</h1>
-    <p class="sub">서울의 내일을 6°C로 설정한 시연입니다.</p>
-    <div class="exhibit">
-      <figure><img alt="서울 6°C 설정의 일상생활 룩북 화면" src="/presentation/media/daily-look.webp" width="1080" height="655" decoding="async"></figure>
-      <aside><h2>일상생활</h2><p>플리스와 스니커즈를 조합한 룩북입니다. 기온을 그대로 두고 용도만 면접으로 바꿔 봅니다.</p></aside>
-    </div>
-  </section>
-
-  <section class="slide" aria-label="4장" hidden>
-    <p class="chapter">화면 시연</p>
-    <h1>같은 6°C, 면접 코디</h1>
-    <p class="sub">같은 기온에서 용도를 바꾸면 격식에 맞는 후보가 남습니다.</p>
-    <div class="exhibit">
-      <figure><img alt="서울 6°C 설정의 면접 룩북 화면" src="/presentation/media/interview-look.webp" width="1080" height="655" decoding="async"></figure>
-      <aside><h2>면접</h2><p>블레이저·셔츠·구두를 추천합니다. 살 옷의 가격도 각 카드에서 바로 확인합니다.</p></aside>
-    </div>
-  </section>
-
-  <section class="slide dark" aria-label="5장" hidden>
-    <p class="chapter">상품 데이터 운영</p>
-    <h1>상품은 수집 예약으로 갱신</h1>
-    <p class="sub">용도별 후보를 검사해 실제 추천에 반영합니다.</p>
-    <div class="countline"><strong>월요일 09:00</strong><p>매주 자동 수집, 한국시간</p></div>
-    <ol class="flow">
-      <li><h2>수집</h2><p>예약 시간에 공개 상품 목록을 불러옵니다.</p></li>
-      <li><h2>검사</h2><p>품목과 가격을 정리하고 용도별 후보를 확인합니다.</p></li>
-      <li><h2>반영</h2><p>검사를 통과한 후보를 추천과 검색에 사용합니다.</p></li>
-    </ol>
-    <p class="monitor"><strong>매시 25분</strong> 운영 점검이 실패한 실행과 보고서 이후 새 기록을 확인합니다.</p>
-  </section>
-
-  <section class="slide" aria-label="6장" hidden>
-    <p class="chapter">옷장과 채팅</p>
-    <h1>사진으로 옷을 넣고 말로 코디를 고친다</h1>
-    <p class="sub">사진으로 등록하고 마음에 드는 조합은 채팅에서 찜합니다.</p>
-    <div class="split">
-      <div class="photo">
-        <h2>옷 사진 등록</h2>
-        <figure><img alt="내 옷 사진 등록 화면" src="/presentation/media/closet-photo.webp" width="728" height="548" decoding="async"></figure>
-        <p>사진에서 품목과 색, 계절과 용도를 제안합니다.</p>
-        <p class="secondary">Pasma Small-320, ONNX Runtime Web</p>
-      </div>
-      <div class="chat">
-        <h2>코디 챗봇</h2>
-        <blockquote>“상의만 검정색으로 바꿔줘”</blockquote>
-        <p>지금 조합에서 상의만 바꿉니다.</p>
-        <blockquote>“지금 코디 찜해 줘”</blockquote>
-        <p>저장할 코디를 보여 주고 승인하면 찜합니다.</p>
+  <section class="slide architecture" aria-label="2장 전체 구조도" hidden>
+    <h1>날씨와 옷장 정보로 룩북을 만듭니다</h1>
+    <p class="sub">추천 조합 계산과 사진의 품목 분류는 브라우저에서 실행합니다.</p>
+    <div class="architecture-figure" role="group" aria-label="애플리케이션 및 데이터 흐름">
+      <ol class="pipeline primary-pipeline" aria-label="추천 요청과 저장 흐름">
+        <li><h2>브라우저</h2><p>룩북 추천<br>ONNX Runtime Web 사진 분류</p></li>
+        <li><h2>Neon Functions</h2><p>날씨·상품·옷장 API<br>Open-Meteo 예보 조회</p></li>
+        <li><h2>저장소</h2><p>Postgres 상품·옷장<br>Object Storage 비공개 사진</p></li>
+      </ol>
+      <div class="architecture-support">
+        <section>
+          <h2>웹 배포</h2>
+          <ol class="pipeline compact-pipeline" aria-label="정적 웹 배포 순서"><li>GitHub</li><li>Render</li><li>웹 화면</li></ol>
+        </section>
+        <section>
+          <h2>데이터 자동화</h2>
+          <ol class="pipeline compact-pipeline" aria-label="상품 자동화 순서"><li>Neon 예약</li><li>수집·보고</li><li>Postgres</li></ol>
+        </section>
       </div>
     </div>
+    <p class="footnote">게스트는 공개 상품을 체험합니다. 개인 옷장과 사진은 서버에서 소유자를 확인한 뒤 조회합니다.</p>
   </section>
 
-  <section class="slide dark rain" aria-label="7장" hidden>
-    <p class="chapter">추천 조건</p>
-    <h1>날씨와 일정에 맞춘 코디</h1>
-    <p class="sub">같은 옷장에서도 기온, 강수, 갈 곳에 따라 추천이 달라집니다.</p>
-    <dl class="case">
-      <div><dt>날씨</dt><dd>기온으로 옷 두께를 고르고 강수 조건에 맞춰 겉옷과 신발을 살펴봅니다.</dd></div>
-      <div><dt>용도</dt><dd>일상, 운동, 격식 등 갈 곳에 어울리는 옷을 조합합니다.</dd><dd class="secondary">조건에 맞는 품목이 부족하면 확인할 수 있게 표시합니다.</dd></div>
+  <section class="slide evidence" aria-label="3장 동작 증거와 체험법" hidden>
+    <h1>같은 18°C에도 용도가 조합을 바꿉니다</h1>
+    <p class="sub">로그인 없이 버튼 한 번으로 일상과 면접 코디를 각각 열 수 있습니다.</p>
+    <div class="demo-links" aria-label="체험할 코디">
+      <a class="cta" href="https://ooootd.onrender.com/?demo=daily" target="_blank" rel="noopener">일상 코디 체험</a>
+      <a class="outline-link" href="https://ooootd.onrender.com/?demo=interview" target="_blank" rel="noopener">면접 코디 체험</a>
+    </div>
+    <div class="proofs">
+      <figure>
+        <figcaption><strong>첫 화면</strong> · 코디 용도 선택</figcaption>
+        <a href="https://ooootd.onrender.com/presentation/media/demo-entry.png" target="_blank" rel="noopener"><img src="/presentation/media/demo-entry.png" alt="로그인 없이 일상 코디 또는 단정한 코디를 고르는 실제 첫 화면"></a>
+      </figure>
+      <figure>
+        <figcaption><strong>일상</strong> · 상품 3개</figcaption>
+        <a href="https://ooootd.onrender.com/presentation/media/demo-daily.png" target="_blank" rel="noopener"><img src="/presentation/media/demo-daily.png" alt="예시 기온 18도에서 일상 용도로 조회한 실제 룩북"></a>
+      </figure>
+      <figure>
+        <figcaption><strong>면접</strong> · 재킷 포함 4개</figcaption>
+        <a href="https://ooootd.onrender.com/presentation/media/demo-interview.png" target="_blank" rel="noopener"><img src="/presentation/media/demo-interview.png" alt="같은 예시 기온 18도에서 면접 용도로 조회한 실제 룩북"></a>
+      </figure>
+    </div>
+    <p class="footnote">기온은 시연용 고정값입니다. 결과와 표시 가격은 수집한 공개 상품 데이터에 기반합니다.</p>
+  </section>
+
+  <section class="slide handling dark" aria-label="4장 트러블슈팅과 한계" hidden>
+    <h1>추천이 막혔을 때 확인할 수 있는 것</h1>
+    <p class="sub">응답을 기다릴 때와 조건에 맞는 옷이 부족할 때 화면에서 다음 행동을 안내합니다.</p>
+    <dl class="handling-rows">
+      <div><dt>상품 조회가 느리거나 실패할 때</dt><dd>로딩과 실패를 구분해 알립니다. 실패하면 같은 화면에서 다시 조회할 수 있습니다.</dd></div>
+      <div><dt>채팅에서 대상 품목이 애매할 때</dt><dd>현재 코디와 최근 변경을 참고합니다. 대상이 여럿이면 바꿀 품목을 한 번 확인합니다.</dd></div>
     </dl>
-    <p class="run-rule">룩북에서 적용한 조건과 코디를 추천한 이유를 확인할 수 있습니다.</p>
-  </section>
-
-  <section class="slide dark" aria-label="8장" hidden>
-    <p class="chapter">배포 구성</p>
-    <h1>웹 화면과 API를 각각 배포</h1>
-    <p class="sub">날씨와 옷장 데이터를 받아 브라우저에서 룩북을 계산합니다.</p>
-    <div class="arch">
-      <section>
-        <h2>웹 화면</h2>
-        <ol class="pipeline" aria-label="웹 화면 배포 순서"><li>GitHub</li><li>Render</li><li>브라우저</li></ol>
-        <p>브라우저가 입을 수 있는 조합을 찾고 룩북을 표시합니다.</p>
-      </section>
-      <section>
-        <h2>서버 API</h2>
-        <ol class="pipeline" aria-label="서버 처리 순서"><li>브라우저</li><li>Neon Functions</li><li>데이터 저장소</li></ol>
-        <p>Postgres에 상품과 옷장 정보를, Object Storage에 옷 사진을 보관합니다.</p>
-      </section>
-    </div>
-    <p class="tech">날씨는 Open-Meteo에서 가져옵니다. 로그인은 Neon Auth와 Google을 사용합니다.</p>
-  </section>
-
-  <section class="slide" aria-label="9장" hidden>
-    <p class="chapter">수업 적용과 검증</p>
-    <h1>추천 근거부터 운영 기록까지</h1>
-    <p class="sub">공개 실습에서 검색 결과를 확인하고 관리자 화면에서 실행을 점검합니다.</p>
-    <div class="evidence">
-      <div>
-        <h2>공개 실습</h2>
-        <p><a href="/pbl/" target="_blank" rel="noopener noreferrer">의미 검색</a>에서 실제 상품 원문과 상위 3건의 점수를 확인합니다.</p>
-        <p><a href="/pbl/dialogue/" target="_blank" rel="noopener noreferrer">대화 실습</a>에서 FAQ와 찜 승인, API 응답을 재현합니다.</p>
-      </div>
-      <div>
-        <h2>관리와 검증</h2>
-        <dl class="evidence-list">
-          <dt>운영 점검</dt><dd>보고서 수치를 원본과 대조하고 조사 메모를 저장합니다.</dd>
-          <dt>로컬 MCP</dt><dd>내보낸 실행 기록을 읽습니다.</dd>
-          <dt>검증 도구</dt><dd>Codex 프로젝트 지침, Neon MCP, Playwright</dd>
-        </dl>
-      </div>
-    </div>
-    <p class="audit"><strong>예보 권한 대역 테스트</strong> 허용 1회, 차단 0회, 제공자 실패 1회</p>
-  </section>
-
-  <section class="slide close dark" aria-label="10장" hidden>
-    <p class="wordmark">OOOOTD</p>
-    <h1>오늘 입을 한 벌,<br>직접 골라보세요</h1>
-    <p class="sub">게스트 모드에서도 날씨와 용도를 바꿔 볼 수 있어요.</p>
-    <div class="close-links">
-      <a class="primary" href="https://ooootd.onrender.com/" target="_blank" rel="noopener noreferrer">룩북 열기</a>
-      <a href="/pbl/" target="_blank" rel="noopener noreferrer">공개 상품 검색</a>
-    </div>
+    <div class="limits"><h2>현재 한계</h2><p>채팅은 현재 기본 한국어 해석을 사용합니다. 공개 상품 가격은 수집 시점 기준이며 구매 전 판매처에서 가격과 재고를 확인할 수 있습니다.</p></div>
   </section>
 </div>
 </main>
-<nav class="toolbar" aria-label="발표 조작"><button class="local-only" id="previous" type="button">이전</button><output id="count" aria-live="polite"></output><button class="local-only" id="next" type="button">다음</button><button class="local-only" id="full" type="button">전체화면</button></nav><script>
+<nav class="toolbar" aria-label="발표 조작">
+  <button class="local-only" id="previous" type="button">이전</button><output id="count" aria-live="polite"></output><button class="local-only" id="next" type="button">다음</button><button class="local-only" id="full" type="button">전체화면</button>
+</nav>
+<script>
 const pages=[...document.querySelectorAll('.slide')];
 const get=id=>document.getElementById(id);
-let audience=new URLSearchParams(location.search).get('live')==='1';
+const session=new URLSearchParams(location.search);
+let audience=session.get('live')==='1';
 document.body.classList.toggle('audience',audience);
-let index=0;
+let index=-1;
 function show(value){
  const next=Math.max(0,Math.min(pages.length-1,value));
  if(next!==index)get('stage').closest('main').scrollTop=0;
@@ -182,7 +123,6 @@ window.addEventListener('keydown',event=>{
  const keys={ArrowRight:index+1,PageDown:index+1,' ':index+1,ArrowLeft:index-1,PageUp:index-1,Home:0,End:pages.length-1};
  if(Object.hasOwn(keys,event.key)){event.preventDefault();show(keys[event.key]);}
  if(event.key.toLowerCase()==='f')get('full').click();
-
 });
 let start;
 get('stage').addEventListener('touchstart',event=>{if(!audience&&event.touches.length===1)start=event.touches[0]},{passive:true});
@@ -192,6 +132,9 @@ get('stage').addEventListener('touchend',event=>{
  if(Math.abs(touch.clientX-start.clientX)>52&&Math.abs(touch.clientY-start.clientY)<40)show(index+(touch.clientX<start.clientX?1:-1));
  start=null;
 },{passive:true});
-show(0);
-
-</script><script type="module" src="/assets/presentation-public.js?v=1"></script></body></html>
+const requested=Number(session.get('slide'));
+show(!audience&&Number.isInteger(requested)&&requested>0?requested-1:0);
+</script>
+<script type="module" src="/assets/presentation-public.js?v=1"></script>
+</body>
+</html>

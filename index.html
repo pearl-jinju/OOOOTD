@@ -1580,6 +1580,7 @@
       daily:{label:'일상 코디',weather:{temp:18,code:0,wind:2}},
       interview:{label:'단정한 코디',weather:{temp:18,code:0,wind:2}},
     };
+    window.ooootdDemoRequested=typeof location!=='undefined'&&location.pathname==='/'&&Object.hasOwn(outfitDemos,new URLSearchParams(location.search).get('demo'));
     let currentWeather = { temp: 15, code: 0, isDay: 1, isFallback: true };
     let liveOutfitWeather=currentWeather;
     let closetItems = [];
@@ -3225,7 +3226,7 @@
       if(!activeOutfitDemo)fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=first-look"></script>
+  <script type="module" src="/assets/cloud.js?v=portfolio-four"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
   <script type="module" src="/assets/outfit-chat.js?v=chat-context"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>
