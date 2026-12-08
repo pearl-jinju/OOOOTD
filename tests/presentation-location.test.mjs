@@ -99,6 +99,69 @@ test('a validated public demo stays interactive during a live presentation',asyn
   }
  }
 });
+test('the presentation controller stays available for sign-in and closes when authorization expires',async()=>{
+ const overrides=['document','window','location','sessionStorage','fetch','setTimeout','clearTimeout'];
+ const original=Object.fromEntries(overrides.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ const state={id:'11111111-1111-4111-8111-111111111111',active:true,index:1,total:slideCount,revision:1};
+ const origin='https://test.invalid';
+ const recovery=new URL('/?presentation=control',origin);
+ const redirects=[], requests=[], elements=new Map();
+ let nextPoll;
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const control=id=>globalThis.document.getElementById('presentation-'+id);
+ try{
+  globalThis.document={hidden:false,addEventListener(){},getElementById(id){
+   if(!elements.has(id))elements.set(id,{
+    open:false,
+    addEventListener(type,listener){this[type]=listener},
+    showModal(){this.open=true},
+    close(){this.open=false},
+    focus(){},
+   });
+   return elements.get(id);
+  }};
+  globalThis.window={ooootdDemoRequested:false};
+  globalThis.location=Object.assign(recovery,{
+   replace(path){redirects.push(new URL(path,origin).href)},
+   assign(path){redirects.push(new URL(path,origin).href)},
+   reload(){redirects.push(recovery.href)},
+  });
+  globalThis.sessionStorage={setItem(){}};
+  globalThis.fetch=async()=>Response.json(state);
+  globalThis.setTimeout=callback=>{nextPoll=callback;return 1};
+  globalThis.clearTimeout=()=>{};
+  const presentation=connectPresentation(origin);
+  await flush();
+  presentation.setAdmin(null);
+  await nextPoll();
+  assert.deepEqual(redirects,[]);
+  assert.equal(control('controls').open,false);
+
+  presentation.setAdmin(async(...args)=>{
+   requests.push(args);
+   return new Response(null,{status:401});
+  });
+  assert.equal(control('controls').open,true);
+  assert.equal(control('count').textContent,'2 / '+slideCount);
+  assert.deepEqual(requests,[]);
+  const login=globalThis.document.getElementById('account-login');
+  login.hidden=false;
+
+  await control('next').click();
+  assert.deepEqual(requests,[['/admin/presentation','POST',{action:'step',id:state.id,direction:1}]]);
+  assert.equal(control('controls').open,false);
+  assert.ok(!login.hidden||redirects.includes(recovery.href),'Google sign-in becomes reachable again');
+  await control('stop').click();
+  assert.equal(requests.length,1);
+  await nextPoll();
+  assert.ok(redirects.every(url=>url===recovery.href));
+ }finally{
+  for(const [key,descriptor] of Object.entries(original)){
+   if(descriptor)Object.defineProperty(globalThis,key,descriptor);
+   else delete globalThis[key];
+  }
+ }
+});
 test('Ulsan is selected for nearby coordinates and recognized by the outfit chat',()=>{
  assert.equal(closestWeatherCity(35.548,129.335),'Ulsan');
  assert.equal(closestWeatherCity(35.176,129.093),'Busan');

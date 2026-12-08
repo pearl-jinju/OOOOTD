@@ -52,7 +52,10 @@ export function connectOperations(auth, apiUrl, presentation) {
   if (!response || response.status===401) {
    const result = await auth.token();
    const token = result.data?.token;
-   if (result.error || !token) throw Error('Session token unavailable');
+   if (result.error || !token) {
+    if (response?.status === 401) return response;
+    throw Error('Session token unavailable');
+   }
    if (token!==sessionToken || !response) response=await send(token);
   }
   return response;
@@ -60,7 +63,8 @@ export function connectOperations(auth, apiUrl, presentation) {
 
  async function operate(path,method,body) {
   const session=await auth.getSession();
-  if (!session.data?.user) throw Error('Member session required');
+  if (session.error) throw Error('Member session unavailable');
+  if (!session.data?.user) return Response.json({error:'로그인이 필요합니다.'},{status:401});
   return authorizedRequest(session,path,method,body);
  }
  const setWeatherVerificationAccess = connectWeatherVerification(operate);

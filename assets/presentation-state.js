@@ -1,4 +1,9 @@
 export const presentationUrl='/presentation/';
+export const presentationControlUrl='/?presentation=control';
+
+export function isPresentationControl(){
+ return location.pathname==='/'&&new URLSearchParams(location.search).get('presentation')==='control';
+}
 const returnKey='ooootd_presentation_return';
 
 export function redirectToPresentation(){

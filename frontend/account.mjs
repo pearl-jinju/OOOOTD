@@ -1,8 +1,11 @@
+import {isPresentationControl,presentationControlUrl} from '../assets/presentation-state.js';
+
 export function connectAccount(auth, onSessionChange) {
  const byId = id => document.getElementById('account-' + id);
  if (!byId('panel')) return;
  const login = byId('login'), guest = byId('guest'), menu = byId('menu'), content = byId('content');
  const signOut = byId('sign-out'), status = byId('status');
+ const controlLink = isPresentationControl();
 
  function setMenuOpen(open) {
   content.hidden = !open;
@@ -10,7 +13,7 @@ export function connectAccount(auth, onSessionChange) {
  }
 
  function showUser(user) {
-  login.hidden = Boolean(user);
+  login.hidden = Boolean(user) && !controlLink;
   if (guest) guest.hidden = Boolean(user);
   menu.hidden = !user;
   signOut.hidden = !user;
@@ -33,7 +36,8 @@ export function connectAccount(auth, onSessionChange) {
   busy(true);
   status.textContent = 'Google 로그인으로 이동 중입니다.';
   try {
-   const result = await auth.signIn.social({provider: 'google', callbackURL: location.origin + '/'});
+   const callbackURL = location.origin + (controlLink ? presentationControlUrl : '/');
+   const result = await auth.signIn.social({provider: 'google', callbackURL});
    if (result.error) throw Error();
   } catch {
    status.textContent = 'Google 로그인에 실패했습니다. 다시 시도해 주세요.';

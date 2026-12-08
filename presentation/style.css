@@ -66,11 +66,13 @@ a:focus-visible,button:focus-visible {outline:3px solid #b577ee;outline-offset:4
 .handling-rows dd,.limits p {color:var(--muted);line-height:1.6;font-size:clamp(.96em,1.6vw,1.18em);word-break:keep-all}
 .limits {margin-top:clamp(19px,3.2vw,37px);max-width:52em}
 .limits p {margin-top:8px}
-.toolbar {display:flex;align-items:center;justify-content:center;gap:9px;padding:7px min(3vw,20px) max(9px,env(safe-area-inset-bottom));background:#ebe5f1}
+.toolbar {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;padding:7px min(3vw,20px) max(9px,env(safe-area-inset-bottom));background:#ebe5f1}
 .toolbar button {min-height:40px;border:1px solid #c5b6d3;border-radius:8px;padding:0 12px;background:#fffcf9;color:var(--ink);font:inherit;cursor:pointer}
 .toolbar button:disabled {opacity:.48;cursor:default}
 .toolbar output {font-weight:800;font-variant-numeric:tabular-nums;min-width:5.1ch;text-align:center;margin:0 4px}
 .audience .local-only {display:none}
+.controller-link {padding:.45em .6em;color:var(--ink);font-size:.8rem;text-underline-offset:.22em;white-space:nowrap}
+.controller-link:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:720px){
   main {padding:8px}
   .slide {min-height:0;border-radius:12px}

@@ -1,22 +1,21 @@
-import {watchPresentation,redirectToPresentation} from '../assets/presentation-state.js';
+import {watchPresentation,redirectToPresentation,isPresentationControl,presentationControlUrl} from '../assets/presentation-state.js';
 import {PRESENTATION_SLIDE_COUNT} from '../shared/presentation-config.mjs';
 
 export function connectPresentation(apiUrl){
  const byId=id=>document.getElementById('presentation-'+id);
  const dialog=byId('controls'), start=byId('start'), prev=byId('prev'), next=byId('next');
  const stop=byId('stop'), counter=byId('count'), status=byId('status');
- const controlLink=new URLSearchParams(location.search).get('presentation')==='control';
- const publicDemo=!controlLink&&location.pathname==='/'&&window.ooootdDemoRequested===true;
- const authDeadline=Date.now()+5000;
- let adminRequest=null,checkedRole=false,controller=false,pending=false;
+ const controlLink=isPresentationControl();
+ const publicDemo=location.pathname==='/'&&window.ooootdDemoRequested===true;
+ let adminRequest=null,controller=false,pending=false;
  let current={id:null,active:false,index:0,total:PRESENTATION_SLIDE_COUNT,revision:-1};
 
  function render(){
   start.hidden=current.active;
   start.disabled=pending||!adminRequest;
-  prev.disabled=pending||!current.active||current.index<=0;
-  next.disabled=pending||!current.active||current.index>=current.total-1;
-  stop.disabled=pending||!current.active;
+  prev.disabled=pending||!adminRequest||!current.active||current.index<=0;
+  next.disabled=pending||!adminRequest||!current.active||current.index>=current.total-1;
+  stop.disabled=pending||!adminRequest||!current.active;
   counter.textContent=current.active?(current.index+1)+' / '+current.total:'발표 종료';
  }
  function showCurrent(state){
@@ -24,7 +23,7 @@ export function connectPresentation(apiUrl){
   const total=Number.isInteger(state.total)&&state.total>0?Math.min(state.total,PRESENTATION_SLIDE_COUNT):PRESENTATION_SLIDE_COUNT;
   current={...state,total,index:Math.max(0,Math.min(state.index,total-1))};
   render();
-  if(state.active&&!publicDemo&&!controller&&(!controlLink||checkedRole||Date.now()>authDeadline))redirectToPresentation();
+  if(state.active&&!publicDemo&&!controlLink&&!controller)redirectToPresentation();
  }
  const refresh=watchPresentation(apiUrl,showCurrent);
 
@@ -36,6 +35,19 @@ export function connectPresentation(apiUrl){
   try{
    const body=action==='start'?{action}:{action,id:current.id,...(direction?{direction}:{})};
    const response=await adminRequest('/admin/presentation','POST',body);
+   if(response.status===401){
+    setAdmin(null);
+    if(controlLink){
+     const message=document.getElementById('account-status');
+     if(message)message.textContent='로그인 세션이 만료됐어요. Google로 다시 로그인해 주세요.';
+     const login=document.getElementById('account-login');
+     if(login){
+      login.hidden=false;
+      login.focus();
+     }
+    }
+    return;
+   }
    if(!response.ok){
     if(response.status===409)void refresh();
     throw Error('Presentation command failed');
@@ -59,12 +71,12 @@ export function connectPresentation(apiUrl){
  }
  function setAdmin(request){
   const wasController=controller;
-  checkedRole=true;
   adminRequest=request;
   if(!request){
    controller=false;
    if(dialog.open)dialog.close();
-   if(wasController&&current.active&&!publicDemo)redirectToPresentation();
+   if(wasController&&!controlLink)location.replace(presentationControlUrl);
+   render();
   }else if(controlLink&&!controller){open(false);}
  }
  start.addEventListener('click',()=>command('start'));

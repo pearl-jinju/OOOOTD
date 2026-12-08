@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
   <title>OOOOTD 포트폴리오 발표</title>
   <meta name="description" content="날씨와 내 옷장을 기준으로 오늘의 코디를 고르는 OOOOTD의 4장 포트폴리오">
-  <link rel="stylesheet" href="/presentation/style.css?v=portfolio-four">
+  <link rel="stylesheet" href="/presentation/style.css?v=presentation-admin-recovery">
 </head>
 <body>
 <main>
@@ -87,6 +87,7 @@
 </main>
 <nav class="toolbar" aria-label="발표 조작">
   <button class="local-only" id="previous" type="button">이전</button><output id="count" aria-live="polite"></output><button class="local-only" id="next" type="button">다음</button><button class="local-only" id="full" type="button">전체화면</button>
+  <a class="controller-link" href="/?presentation=control">관리자 발표 조작</a>
 </nav>
 <script>
 const pages=[...document.querySelectorAll('.slide')];
