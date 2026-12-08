@@ -3,6 +3,7 @@ import {mkdir,readFile} from 'node:fs/promises';
 import {extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright-core';
+import {forecastSeoulDate} from '../shared/forecast-days.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root));
@@ -24,7 +25,7 @@ const deferred = () => {
  return {promise, resolve};
 };
 
-async function setup({catalog,cloudBundle,weather,openPath='/',viewport={width:375,height:812}}) {
+async function setup({catalog,cloudBundle,weather,interpret,openPath='/',viewport={width:375,height:812}}) {
  const page=await browser.newPage({viewport,reducedMotion:'reduce'});
  const calls={catalog:0,weather:0,renderer:0,allowedWrites:[]};
  page.on('pageerror',error=>errors.push(error.message));
@@ -53,8 +54,9 @@ async function setup({catalog,cloudBundle,weather,openPath='/',viewport={width:3
   if(url.pathname==='/presentation/state')return route.fulfill({json:{active:false,index:0,revision:0}});
   if(url.pathname==='/weather'){
    calls.weather++;
-   return route.fulfill(weather?await weather():{json:{current_weather:{temperature:15,weathercode:0,windspeed:3}}});
+   return route.fulfill(weather?await weather(url.searchParams):{json:{current_weather:{temperature:15,weathercode:0,windspeed:3}}});
   }
+  if(url.pathname==='/chat/interpret'&&interpret)return route.fulfill(await interpret(request.postDataJSON()));
   if(url.pathname==='/session'){
    calls.allowedWrites.push('local device fixture');
    return route.fulfill({json:{userId:'guest-fixture',token:'guest-fixture-token'}});
@@ -193,8 +195,36 @@ try{
  assert.equal(await empty.page.locator('#first-look-retry').isHidden(),true);
  await noOverflow(empty.page);
  await empty.page.close();
+ const times=Array.from({length:8},(_,offset)=>forecastSeoulDate(offset));
+ const future=await setup({
+  openPath:'/?demo=daily',catalog:async()=>({json:{items:products}}),
+  interpret:async body=>{
+   assert.equal(body.message,'7일뒤 대구 나들이');
+   return {json:{intent:{action:'recommend',city:'Daegu',occasion:'shopping',dayOffset:7},reply:'대구 나들이 코디를 찾았어요.'}};
+  },
+  weather:async params=>{
+   if(params.get('city')!=='Daegu')return {json:{current_weather:{temperature:30,weathercode:0}}};
+   assert.equal(params.get('days'),'8');
+   return {json:{current_weather:{temperature:30,weathercode:0},daily:{time:times,
+    temperature_2m_min:[1,1,1,1,1,1,1,4],temperature_2m_max:[2,2,2,2,2,2,2,12],
+    weather_code:[0,0,0,0,0,0,0,61],precipitation_probability_max:[0,0,0,0,0,0,0,95]}}};
+  }
+ });
+ await future.page.locator('#first-look-status').filter({hasText:'코디를 준비했어요'}).waitFor();
+ await future.page.locator('#outfit-chat-launcher').click();
+ await future.page.locator('#outfit-chat-input').fill('7일뒤 대구 나들이');
+ await future.page.locator('#outfit-chat-input').press('Enter');
+ await future.page.locator('#weather-condition').filter({hasText:/대구.*비/}).waitFor();
+ await future.page.locator('#outfit-chat-progress').waitFor({state:'hidden'});
+ assert.equal(await future.page.locator('#forecast-day').inputValue(),'7');
+ assert.equal(await future.page.locator('#city-select').inputValue(),'Daegu');
+ assert.equal(await future.page.locator('#weather-temp').textContent(),'8°C');
+ assert.match(await future.page.locator('#weather-tip').textContent(),new RegExp(times[7]));
+ assert.match(await future.page.locator('#lookbook-day-title').textContent(),/7일 뒤/);
+ assert.equal(await future.page.locator('#outfit-chat').evaluate(element=>element.open),true);
+ await future.page.close();
  assert.deepEqual(errors,[]);
- console.log('PASS: real 375px markup, slow catalog, failure and retry, example/real weather, guest HTTPS deep link, empty result and no uncaught or unexpected console errors.');
+ console.log('PASS: real 375px markup, slow catalog, failure and retry, example/real weather, guest HTTPS deep link, seven-day Daegu forecast, empty result and no uncaught or unexpected console errors.');
 }finally{
  await browser.close();
 }

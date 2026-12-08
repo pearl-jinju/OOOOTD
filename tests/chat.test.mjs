@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createChatHandler,interpretLocally,validateChatIntent} from '../backend/chat.mjs';
+import {MAX_FORECAST_DAY_OFFSET} from '../shared/forecast-days.mjs';
 
 const reply=(data,status=200)=>({data,status});
 const interpret=(message,context)=>new Request('https://test.invalid/chat/interpret',{
@@ -18,7 +19,53 @@ test('Korean fallback returns only new, supported conditions',()=>{
   occasion:'rainy',budget:50000,category:'shoes',action:'shop'
  });
  assert.equal(interpretLocally('내 옷만 써서 출근룩 추천해줘').mode,'owned');
- assert.equal(interpretLocally('모레 면접 코디').action,'clarify');
+});
+
+test('Korean relative dates keep the requested city, occasion and API date bounds',()=>{
+ const expected={action:'recommend',dayOffset:7,city:'Daegu',occasion:'shopping'};
+ for(const message of ['7일뒤 대구 나들이','7 일 후에 대구 나들이','일주일 뒤 대구 나들이']){
+  assert.deepEqual(interpretLocally(message),expected);
+ }
+ assert.deepEqual(interpretLocally('모레 면접 코디'),{dayOffset:2,occasion:'interview',action:'recommend'});
+ assert.equal(interpretLocally('0일 뒤 대구 나들이').day,'today');
+ assert.equal(interpretLocally('1일 후 대구 나들이').day,'tomorrow');
+ assert.equal(interpretLocally(MAX_FORECAST_DAY_OFFSET+'일 뒤 대구 나들이').dayOffset,MAX_FORECAST_DAY_OFFSET);
+ for(const offset of [-1,1.5,MAX_FORECAST_DAY_OFFSET+1]){
+  const intent=interpretLocally(offset+'일 뒤 대구 나들이');
+  assert.equal(intent.action,'clarify');
+  assert.match(intent.reply,new RegExp(MAX_FORECAST_DAY_OFFSET+'일 뒤'));
+ }
+ assert.deepEqual(validateChatIntent({day:'tomorrow',dayOffset:7}),{dayOffset:7});
+ assert.deepEqual(validateChatIntent({day:'today',dayOffset:1}),{day:'tomorrow'});
+ assert.deepEqual(validateChatIntent({day:'today',dayOffset:'7'}),{day:'today'});
+ assert.deepEqual(validateChatIntent({dayOffset:MAX_FORECAST_DAY_OFFSET+1}),{});
+});
+
+test('an explicit relative forecast keeps its date, city and occasion if Gemini misreads it',async()=>{
+ const message='7일뒤 대구 나들이';
+ const path='/chat/interpret';
+ const intent={action:'recommend',dayOffset:7,city:'Daegu',occasion:'shopping'};
+ const modelIntents=[
+  {action:'recommend',day:'tomorrow',city:'Seoul',occasion:'date'},
+  {action:'clarify',reply:'날짜를 다시 알려 주세요.'},
+ ];
+ const run=createChatHandler({
+  env:{GEMINI_API_KEY:'test'},
+  fetchImpl:async (url,options)=>{
+   const payload=JSON.parse(options.body);
+   assert.equal(payload.generationConfig.responseJsonSchema.properties.dayOffset.type,'integer');
+   const text=JSON.stringify(modelIntents.shift());
+   return Response.json({candidates:[{content:{parts:[{text}]}}]});
+  }
+ });
+ const outOfRange=await run(interpret((MAX_FORECAST_DAY_OFFSET+1)+'일 뒤 대구 나들이'),path,'user',reply);
+ assert.equal(outOfRange.data.intent.action,'clarify');
+ assert.equal(modelIntents.length,2);
+ for(const source of ['gemini','local']){
+  const result=await run(interpret(message,{day:'today',city:'Seoul',occasion:'date'}),path,'user',reply);
+  assert.deepEqual(result,{status:200,data:{intent,source}});
+ }
+ assert.deepEqual((await createChatHandler({env:{}})(interpret(message),path,'user',reply)).data,{intent,source:'local'});
 });
 
 test('Gemini receives only validated context and cannot supply IDs, links or new tools',async()=>{

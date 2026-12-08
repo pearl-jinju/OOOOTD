@@ -1,6 +1,7 @@
 import {CLOTHING_COLORS} from '../shared/colors.mjs';
 import {createChatHandler} from './chat.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
+import {MAX_FORECAST_DAY_OFFSET,forecastSeoulDate} from '../shared/forecast-days.mjs';
 import {requestForecast,verifyWeatherProvider} from './weather-verification.mjs';
 import {weatherPreferences} from './weather-preferences.mjs';
 import {brotliCompress,constants,gzip} from 'node:zlib';
@@ -141,16 +142,21 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
      writeWeatherAudit({time:new Date().toISOString(),accountAlias:'anonymous',action:'weather_lookup',decision,providerCalls});
      return reply(body,status);
     };
-    const city=new URL(request.url).searchParams.get('city')||'Seoul';
+    const params=new URL(request.url).searchParams;
+    const city=params.get('city')||'Seoul';
     if(!Object.hasOwn(WEATHER_CITIES,city))return finish('invalid_city',{error:'Unknown city'},400);
-    const cached=weatherCache.get(city);
-    if(cached&&Date.now()-cached.time<600000)return finish('allowed_cached',cached.data);
+    const requestedDays=params.get('days')??'2';
+    const days=Number(requestedDays);
+    if(!/^\d{1,2}$/.test(requestedDays)||days<1||days>MAX_FORECAST_DAY_OFFSET+1)return finish('invalid_days',{error:'Forecast range unavailable'},400);
+    const cacheKey=city+':'+days,date=forecastSeoulDate();
+    const cached=weatherCache.get(cacheKey);
+    if(cached?.date===date&&Date.now()-cached.time<600000)return finish('allowed_cached',cached.data);
     let data;
     try{
      providerCalls++;
-     data=await requestForecast(city,weatherFetch);
+     data=await requestForecast(city,weatherFetch,days);
     }catch{return finish('provider_failed',{error:'Forecast unavailable'},502)}
-    weatherCache.set(city,{time:Date.now(),data});
+    weatherCache.set(cacheKey,{time:Date.now(),date,data});
     return finish('allowed',data);
    }
    // This route contains only the public shopping catalog, never user clothes.

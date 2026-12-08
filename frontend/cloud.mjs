@@ -43,8 +43,10 @@ async function api(path,{method='GET',body,signal}={}){
 }
 const auth=config.authUrl ? createAuthClient(config.authUrl) : null;
 window.ooootdChatRequest=(path,body,signal)=>api(path,{method:'POST',body,signal});
-window.cloudFetchWeather=async city=>{
- const response=await fetch(config.apiUrl+'/weather?city='+encodeURIComponent(city),{
+window.cloudFetchWeather=async (city, days=2)=>{
+ const query=new URLSearchParams({city});
+ if(days!==2)query.set('days',String(days));
+ const response=await fetch(config.apiUrl+'/weather?'+query,{
   signal:AbortSignal.timeout(12000),
  });
  if(!response.ok)throw Error('날씨 조회에 실패했습니다.');
@@ -69,7 +71,7 @@ const weatherPreferences = auth ? connectWeatherPreferences({
     window.changeCity(city,{keepDemo:true});
    }
   }
-  if (day && daySelect.value !== day) {
+  if (day && ['today','tomorrow'].includes(daySelect.value) && daySelect.value !== day) {
    daySelect.value = day;
    window.changeForecastDay(day,{keepDemo:true});
   }

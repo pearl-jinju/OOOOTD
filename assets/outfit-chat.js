@@ -12,12 +12,11 @@ const log=$('outfit-chat-log');
 const form=$('outfit-chat-form');
 const input=$('outfit-chat-input');
 const status=$('outfit-chat-status');
-const announcement=$('outfit-chat-announcement');
+const progress=$('outfit-chat-progress');
 const send=$('outfit-chat-send');
 const mic=$('outfit-chat-mic');
 const engine=window.ooootdOutfitChat;
 let context={},controller=null,recording=null,openingMic=false,revision=0;
-let pendingReply=null;
 let pendingFavorite=null,awaitingFavoriteApproval=null;
 let dialogue=[];
 let savedScope=null,savedAccount;
@@ -37,8 +36,8 @@ function element(tag,value){
 function renderMessage(value,who){
  const entry=element('article');
  entry.append(element('strong',who),element('p',value));
- log.append(entry);
- while(log.children.length>16)log.firstElementChild.remove();
+ log.insertBefore(entry,progress);
+ while(log.childElementCount>17)log.firstElementChild.remove();
  log.scrollTop=log.scrollHeight;
  return entry;
 }
@@ -76,26 +75,12 @@ function busy(value){
  mic.disabled=value;
 }
 function showReplyProgress(active){
- panel.toggleAttribute('data-reply-pending',active);
- announcement.textContent=active?'대답하는 중…':'';
+ progress.hidden=!active;
+ if(active)log.scrollTop=log.scrollHeight;
 }
-function beginReply(task){
- pendingReply={task,reopen:panel.open,focusInput:false};
- showReplyProgress(true);
- if(panel.open){
-  if(panel.contains(document.activeElement))launcher.focus({preventScroll:true});
-  panel.open=false;
- }
-}
-function finishReply(task){
- const reply=pendingReply;
- if(reply?.task!==task)return;
- pendingReply=null;
- showReplyProgress(false);
- if(task.signal.aborted||!reply.reopen||panel.open)return;
- const focusWasOnLauncher=document.activeElement===launcher;
- panel.open=true;
- if(focusWasOnLauncher&&reply.focusInput)input.focus({preventScroll:true});
+function focusReplyInput(){
+ const focused=document.activeElement;
+ if(panel.open&&(focused===document.body||focused===send))input.focus({preventScroll:true});
 }
 function openTab(tab,target){
  const button=[...document.querySelectorAll('.tab-btn')].find(node=>node.getAttribute('onclick')?.includes("'"+tab+"'"));
@@ -316,6 +301,8 @@ function renderProducts(result,conditions){
 function merge(patch,base=context){
  const {action,...change}=patch;
  const merged={...base,...change};
+ if('dayOffset' in change)delete merged.day;
+ else if('day' in change)delete merged.dayOffset;
  if('avoidColor' in change&&!('avoidCategory' in change))delete merged.avoidCategory;
  if('minBudget' in change&&!('budget' in change))delete merged.budget;
  if('budget' in change&&!('minBudget' in change))delete merged.minBudget;
@@ -328,7 +315,8 @@ async function execute(patch,options={}){
  const task=new AbortController();
  revision++;
  controller=task;
- if(!patch)beginReply(task);
+ const waitsForReply=!patch;
+ if(waitsForReply)showReplyProgress(true);
  busy(true);
  try{
   if(!patch){
@@ -353,10 +341,7 @@ async function execute(patch,options={}){
   if(patch.action==='help'){help();return}
   if(patch.action==='clarify'||patch.action==='respond'){
    message(patch.reply||'바꾸고 싶은 품목이나 원하는 조건을 조금만 더 알려주세요.');
-   if(patch.action==='clarify'){
-    if(pendingReply?.task===task)pendingReply.focusInput=true;
-    if(panel.open)input.focus({preventScroll:true});
-   }
+   if(patch.action==='clarify')focusReplyInput();
    return;
   }
   if(patch.action==='favorite'){
@@ -411,7 +396,7 @@ async function execute(patch,options={}){
  }catch(error){
   if(!task.signal.aborted){
    if(options.text&&!input.value)input.value=options.text;
-   if(pendingReply?.task===task)pendingReply.focusInput=true;
+   if(options.text)focusReplyInput();
    const fallback='채팅 연결에 실패했어요. 연결을 확인한 뒤 다시 시도해주세요.';
    message(error.name==='TimeoutError'?'답변이 지연됐어요. 다시 보내 주세요.':
     error.status===404?'채팅 서버가 아직 연결되지 않았어요.':error instanceof TypeError?fallback:error.message||fallback);
@@ -419,7 +404,7 @@ async function execute(patch,options={}){
  }finally{
   if(controller===task){
    controller=null;busy(false);
-   finishReply(task);
+   if(waitsForReply)showReplyProgress(false);
   }
  }
 }
@@ -545,7 +530,6 @@ function reset(){
  revision++;
  controller?.abort();
  controller=null;
- pendingReply=null;
  showReplyProgress(false);
  stopRecording(true);
  recording=null;
@@ -555,7 +539,7 @@ function reset(){
  dialogue=[];
  input.value='';
  status.textContent='';
- log.replaceChildren();
+ log.replaceChildren(progress);
  engine.reset();
  busy(false);
 }
@@ -607,13 +591,9 @@ panel.addEventListener('toggle',()=>{
 window.addEventListener('pagehide',()=>stopRecording(true));
 
 function closeChat(){
- if(pendingReply)pendingReply.reopen=false;
  panel.open=false;
  launcher.focus({preventScroll:true});
 }
-launcher.addEventListener('click',()=>{
- if(pendingReply)pendingReply.reopen=false;
-});
 closeButton.addEventListener('click',closeChat);
 panel.addEventListener('keydown',event=>{
  if(event.key!=='Escape'||!panel.open)return;

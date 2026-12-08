@@ -882,7 +882,7 @@
   <link rel="stylesheet" href="/assets/lookbook-purchases.css">
   <link rel="stylesheet" href="/assets/runtime-explorer.css">
   <link rel="stylesheet" href="/assets/mascot-layout.css">
-  <link rel="stylesheet" href="/assets/outfit-chat.css?v=reply-progress">
+  <link rel="stylesheet" href="/assets/outfit-chat.css?v=inline-reply">
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
   <link rel="stylesheet" href="/assets/home-lookbook.css?v=only-one">
   <link rel="stylesheet" href="/assets/recommendation-guide.css">
@@ -942,7 +942,7 @@
         <button id="presentation-prev" type="button" class="admin-button">이전 장</button>
         <button id="presentation-next" type="button" class="admin-button">다음 장</button>
       </div>
-      <div class="presentation-footer"><a href="/presentation/" target="_blank" rel="noopener">공개 발표 보기</a><a href="/presentation/?deck=full" target="_blank" rel="noopener">전체 발표 15장</a><button id="presentation-stop" type="button" class="admin-button">발표 종료</button></div>
+      <div class="presentation-footer"><a href="/presentation/" target="_blank" rel="noopener">공개 발표 보기</a><a href="/presentation/?deck=full" target="_blank" rel="noopener">본편 보기</a><button id="presentation-stop" type="button" class="admin-button">발표 종료</button></div>
     </dialog>
 
     <dialog class="operations-panel" id="course-dialog" aria-labelledby="course-title">
@@ -1148,14 +1148,14 @@
           <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span class="weather-refresh-label">갱신</span>
         </button>
         <details class="outfit-chat" id="outfit-chat">
-    <summary id="outfit-chat-launcher" aria-label="AI 코디 채팅"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="outfit-chat-full-label">AI 코디 채팅</span><span class="outfit-chat-short-label" aria-hidden="true">채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span><span id="outfit-chat-progress" class="outfit-chat-progress" aria-hidden="true">대답하는 중…</span></summary>
+    <summary id="outfit-chat-launcher" aria-label="AI 코디 채팅"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="outfit-chat-full-label">AI 코디 채팅</span><span class="outfit-chat-short-label" aria-hidden="true">채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span></summary>
     <div class="outfit-chat-body" role="region" aria-labelledby="outfit-chat-title">
       <div class="outfit-chat-panel-heading">
         <strong id="outfit-chat-title">AI 코디 채팅</strong>
         <button id="outfit-chat-close" class="outfit-chat-close" type="button" aria-label="코디 채팅 닫기">×</button>
       </div>
       <p class="outfit-chat-privacy">채팅에는 최근 대화와 룩북 요약이 Google Gemini 또는 Neon AI Gateway로 전송될 수 있어요. 음성 입력의 전사는 Google Gemini를 사용합니다.</p>
-      <div id="outfit-chat-log" class="outfit-chat-log" role="log" aria-label="코디 대화" tabindex="0"></div>
+      <div id="outfit-chat-log" class="outfit-chat-log" role="log" aria-label="코디 대화" tabindex="0"><span id="outfit-chat-progress" class="outfit-chat-progress" role="status" hidden>대답하는 중…</span></div>
       <div id="outfit-chat-examples" class="outfit-chat-actions">
         <button type="button" data-prompt="내일 서울에서 면접 코디 추천해줘">내일 면접 코디</button>
         <button type="button" data-prompt="내 옷만 써서 출근룩 추천해줘">내 옷으로 출근룩</button>
@@ -1183,7 +1183,6 @@
       </details>
     </div>
   </details>
-        <span id="outfit-chat-announcement" class="outfit-chat-announcement" role="status"></span>
       </div>
     </div>
 
@@ -1555,7 +1554,7 @@
     </footer>
   </div>
 
-  <script src="/assets/outfit-rules-layers.js?v=occasion-weather-rules"></script>
+  <script src="/assets/outfit-rules-layers.js?v=forecast-range"></script>
   <script>
     /* ==========================================================
        실제 크롤링된 300종 의류 데이터베이스 (남성/여성 태깅 완료)
@@ -2039,7 +2038,7 @@
       const checked=chatConditions?.category?[...new Set([...required,chatConditions.category])]:required;
       const shortage=checked.filter(category=>!closetItems.some(item=>
         item.category===category&&isEligibleOutfitItem(item))).map(category=>chatCategoryLabels[category]);
-      const conditions=[activeOutfitDemo?'예시 날씨':forecastDay==='tomorrow'?'내일':'오늘',!activeOutfitDemo&&CITY_COORDS[currentCity].name,
+      const conditions=[activeOutfitDemo?'예시 날씨':forecastDayText(),!activeOutfitDemo&&CITY_COORDS[currentCity].name,
         OCCASIONS.find(o=>o.id===currentOccasion)?.name].filter(Boolean).join(' · ');
       const weather=currentWeather.isFallback?'날씨를 조회하지 못해 임시 기온 15°C를 사용했어요.':
         `${currentWeather.date||''} ${currentWeather.temp}°C · ${parseWeatherCode(currentWeather.code).text}`.trim();
@@ -2204,18 +2203,20 @@
         return {error:'찾으려는 상품의 가격 범위나 품목을 알려주세요.'};
       }
       const validCity=Object.hasOwn(CITY_COORDS,conditions.city);
-      const validDay=['today','tomorrow'].includes(conditions.day);
+      const requestedDay=Number.isInteger(conditions.dayOffset)?String(conditions.dayOffset):conditions.day;
+      const validDay=OOOOTD_RULES.forecastDayOffset(requestedDay)!==null;
       if(validCity)window.cancelAutomaticLocation?.();
-      const weatherChanged=(validCity&&conditions.city!==currentCity)||(validDay&&conditions.day!==forecastDay);
+      const weatherChanged=(validCity&&conditions.city!==currentCity)||(validDay&&requestedDay!==forecastDay)||Boolean(activeOutfitDemo&&(validCity||validDay));
       if(weatherChanged){
         leaveOutfitDemo();
         if(validCity){
           document.getElementById('city-select').value=currentCity=conditions.city;
         }
-        if(validDay)document.getElementById('forecast-day').value=forecastDay=conditions.day;
-        document.getElementById('lookbook-day-title').textContent=forecastDay==='tomorrow'?'내일의 룩북':'오늘의 룩북';
+        if(validDay)setForecastDay(requestedDay);
         syncLookbookPreview();
+        const appliedCity=currentCity,appliedDay=forecastDay;
         await fetchLiveWeather();
+        if(!signal?.aborted&&(currentCity!==appliedCity||forecastDay!==appliedDay))return {error:'날씨 설정이 바뀌었어요. 원하는 조건으로 다시 요청해 주세요.'};
       }
       if(signal?.aborted)return null;
       const occasion=OCCASIONS.find(o=>o.id===conditions.occasion)?.id;
@@ -2366,7 +2367,7 @@
     let rotationHistory;
 
     function rotationDay(){
-      return Math.floor((Date.now()+9*60*60*1000)/86400000)+(forecastDay==='tomorrow'?1:0);
+      return Date.parse(OOOOTD_RULES.forecastSeoulDate(OOOOTD_RULES.forecastDayOffset(forecastDay)??0))/86400000;
     }
 
     function getRotationHistory(){
@@ -2689,7 +2690,7 @@
       const ownedCount=comboItems.filter(item=>item.isOwned).length;
       const temp = currentWeather.temp;
       const occInfo = OCCASIONS.find(o => o.id === currentOccasion) || OCCASIONS[0];
-      context.textContent=[activeOutfitDemo?'예시':forecastDay==='tomorrow'?'내일':'오늘',!activeOutfitDemo&&CITY_COORDS[currentCity].name,
+      context.textContent=[activeOutfitDemo?'예시':forecastDayText(),!activeOutfitDemo&&CITY_COORDS[currentCity].name,
         currentWeather.isFallback?'임시 기온 '+temp+'°C':temp+'°C',occInfo.name,
         '내 옷 '+ownedCount+'개', '추천 상품 '+(comboItems.length-ownedCount)+'개'].filter(Boolean).join(' · ');
 
@@ -2856,17 +2857,37 @@
       activeOutfitDemo=null;
       currentWeather=liveOutfitWeather;
       document.getElementById('lookbook-demo').hidden=true;
-      document.getElementById('lookbook-day-title').textContent=forecastDay==='tomorrow'?'내일의 룩북':'오늘의 룩북';
+      setForecastDay(forecastDay);
       window.dispatchEvent(new Event('ooootd-demo-end'));
       updateRecommendationStart();
       recalculateRankedCombos();
     }
 
+    function forecastDayText(day=forecastDay,targetDate){
+      const offset=OOOOTD_RULES.forecastDayOffset(day)??0;
+      if(offset===0)return '오늘';
+      if(offset===1)return '내일';
+      const [,month,date]=(targetDate??OOOOTD_RULES.forecastSeoulDate(offset)).split('-');
+      return offset+'일 뒤 ('+Number(month)+'/'+Number(date)+')';
+    }
+    function setForecastDay(day){
+      const offset=OOOOTD_RULES.forecastDayOffset(day);
+      forecastDay=offset===null?'today':day;
+      const select=document.getElementById('forecast-day');
+      const extended=select.querySelector('option[data-forecast-offset]');
+      if(offset>1){
+        const option=extended??new Option();
+        option.value=forecastDay;
+        option.textContent=forecastDayText();
+        if(!extended){option.dataset.forecastOffset='';select.add(option);}
+      }else extended?.remove();
+      select.value=forecastDay;
+      document.getElementById('lookbook-day-title').textContent=forecastDayText()+(offset>1?' 룩북':'의 룩북');
+    }
     function changeForecastDay(day,{keepDemo=false}={}) {
       if(!keepDemo)leaveOutfitDemo();
-      forecastDay=day==='tomorrow'?'tomorrow':'today';
+      setForecastDay(day);
       syncLookbookPreview();
-      document.getElementById('lookbook-day-title').textContent=forecastDay==='tomorrow'?"내일의 룩북":"오늘의 룩북";
       fetchLiveWeather();
     }
     async function fetchLiveWeather() {
@@ -2884,7 +2905,8 @@
         recalculateRankedCombos();
         return;
       }
-      const requestId=++weatherRequestId,city=CITY_COORDS[currentCity]||CITY_COORDS.Seoul,day=forecastDay,label=day==='tomorrow'?'내일':'오늘';
+      const requestId=++weatherRequestId,city=CITY_COORDS[currentCity]||CITY_COORDS.Seoul,day=forecastDay;
+      const offset=OOOOTD_RULES.forecastDayOffset(day)??0,targetDate=OOOOTD_RULES.forecastSeoulDate(offset),label=forecastDayText(day,targetDate);
       const tempEl=document.getElementById('weather-temp'),condEl=document.getElementById('weather-condition'),tipEl=document.getElementById('weather-tip'),iconEl=document.getElementById('weather-icon');
       condEl.innerHTML='<span class="spinner"></span> '+label+' 날씨 조회 중...';
       const forecastSource=window.cloudFetchWeather;
@@ -2893,11 +2915,12 @@
         return;
       }
       try {
-        const data=await forecastSource(currentCity);if(requestId!==weatherRequestId)return;
-        if(day==='tomorrow'){
-          const min=data.daily?.temperature_2m_min?.[1],max=data.daily?.temperature_2m_max?.[1];
-          if(!Number.isFinite(min)||!Number.isFinite(max))throw Error('Tomorrow forecast unavailable');
-          currentWeather={temp:Math.round((min+max)/2),min:Math.round(min),max:Math.round(max),code:data.daily?.weather_code?.[1],rain:data.daily?.precipitation_probability_max?.[1],forecast:true,date:data.daily?.time?.[1]};
+        const data=await forecastSource(currentCity,Math.max(2,offset+1));if(requestId!==weatherRequestId)return;
+        if(offset>0){
+          const daily=data.daily,index=daily?.time?.indexOf(targetDate)??-1;
+          const min=daily?.temperature_2m_min?.[index],max=daily?.temperature_2m_max?.[index],code=daily?.weather_code?.[index];
+          if(index<0||![min,max,code].every(Number.isFinite))throw Error('Forecast unavailable for selected date');
+          currentWeather={temp:Math.round((min+max)/2),min:Math.round(min),max:Math.round(max),code,rain:daily.precipitation_probability_max?.[index],forecast:true,date:targetDate};
         }else{
           const cw=data.current_weather;if(!Number.isFinite(cw?.temperature))throw Error('Current weather unavailable');
           currentWeather={temp:Math.round(cw.temperature),code:cw.weathercode,wind:cw.windspeed,date:data.daily?.time?.[0]};
@@ -2910,7 +2933,7 @@
         if(requestId!==weatherRequestId)return;
         tempEl.textContent='15°C (임시)';condEl.textContent=label+' '+city.name+' · 날씨 조회 실패';iconEl.textContent='🌡️';
         tipEl.textContent=label+' 날씨를 불러오지 못해 기본 기온 15°C로 임시 추천합니다. 새로고침으로 다시 확인해주세요.';
-        currentWeather=liveOutfitWeather={temp:15,code:0,isFallback:true};recalculateRankedCombos();
+        currentWeather=liveOutfitWeather={temp:15,code:0,isFallback:true,date:targetDate};recalculateRankedCombos();
       }
     }
 
@@ -3280,9 +3303,9 @@
       if(!activeOutfitDemo)fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=ready-state"></script>
+  <script type="module" src="/assets/cloud.js?v=forecast-range"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=reply-progress"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=inline-reply"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>
 </body>
 </html>

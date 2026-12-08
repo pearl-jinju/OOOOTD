@@ -1,8 +1,6 @@
-.cover .wordmark,.portfolio.portfolio-cover .brand {margin-bottom:.35cqw}
+.cover .wordmark {margin-bottom:.35cqw}
 .brand-expansion {margin:0 0 1.6cqw;color:#dbe5dc;font-size:1.65cqw;line-height:1.3}
 .brand-expansion strong {font-weight:850;color:var(--lime)}
-.portfolio-cover .brand-expansion {color:var(--muted);font-size:1.4cqw}
-.portfolio-cover .brand-expansion strong {color:var(--cream)}
 .presenter { margin-top:1.8cqw; color:var(--lime); font-size:1.95cqw; font-weight:750 }
 .page-count {
   position:absolute; z-index:2; inset-inline-end:1.7cqw; inset-block-end:1.25cqw;
@@ -11,118 +9,22 @@
   font-size:clamp(12px,1.15cqw,17px); font-weight:750;
   font-variant-numeric:tabular-nums; text-align:center; line-height:1.2;
 }
-.portfolio {
-  --paper:#f9f6ef; --ink:#262239; --muted:#544e64; --line:#dcd4e4;
-  --violet:#5e3c92; --cream:#ffe7a3; --dark:#211c34;
-  background:var(--paper);color:var(--ink);padding:4cqw 4.7cqw 4.3cqw;
-}
-.portfolio.dark {background:var(--dark);color:var(--paper);--muted:#ded4eb;--line:#514665}
-.portfolio h1 {font-size:4.15cqw;letter-spacing:-.065em;line-height:1.1}
-.portfolio h2,.portfolio dt {font-size:1.55cqw;font-weight:800;line-height:1.35}
-.portfolio .sub {font-size:1.68cqw;line-height:1.6;color:var(--muted);margin:1.05cqw 0 0}
-.portfolio a {color:inherit;text-underline-offset:.25em}
-.portfolio .cta,.portfolio .outline-link {
-  display:inline-flex;align-items:center;justify-content:center;min-height:2.9cqw;
-  padding:.62em .94em;border:1px solid transparent;border-radius:8px;
-  text-decoration:none;font-weight:800;font-size:1.2cqw;
-}
-.portfolio .cta {background:var(--violet);color:#fff}
-.portfolio.dark .cta {background:var(--cream);color:#252136}
-.portfolio .outline-link {border-color:#a293b7;color:var(--violet)}
-.portfolio.portfolio-cover {display:grid;grid-template-columns:57% 43%;padding:0}
-.portfolio .cover-copy {padding:4.2cqw 4.5cqw}
-.portfolio .brand {color:var(--cream);font-weight:900;letter-spacing:.035em;font-size:1.18cqw;margin-bottom:2cqw}
-.portfolio .portfolio-presenter {margin-inline-start:1em;color:var(--muted);font-weight:650}
-.portfolio-cover h1 {font-size:5.25cqw}
-.portfolio .cover-image {display:block;width:100%;height:100%;object-fit:cover;object-position:52% 45%}
-.portfolio .comparison {display:grid;grid-template-columns:1fr 1fr;gap:1.25cqw;margin:2.55cqw 0 1.2cqw}
-.portfolio .comparison div {border-top:1px solid var(--line);padding-top:.88cqw}
-.portfolio .comparison dt {color:var(--cream);font-size:1.13cqw}
-.portfolio .comparison dd {margin-top:.56cqw;color:var(--muted);font-size:1.2cqw;line-height:1.56}
-.portfolio .differentiator {font-size:1.24cqw;font-weight:700;line-height:1.55;margin-bottom:1.32cqw}
-.portfolio .site-link {display:inline-block;color:var(--muted);font-size:1.06cqw;margin:.66cqw 0 0 .8cqw}
-.portfolio .architecture-figure {display:grid;gap:4cqw;margin:4cqw 0 1.4cqw}
-.portfolio .pipeline {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.85cqw;padding:0;margin:0}
-.portfolio .pipeline li {display:block;position:relative;padding:1.55cqw;border:1px solid var(--line);border-radius:10px;background:#fffdf9;font-size:1.29cqw}
-.portfolio .pipeline li::before {content:none}
-.portfolio .pipeline li:not(:last-child)::after {content:"";position:absolute;top:50%;left:calc(100% + 1px);width:2.7cqw;height:1px;background:#9e86b6}
-.portfolio .pipeline li:not(:last-child)::before {content:"";position:absolute;top:calc(50% - .2cqw);left:calc(100% + 2.2cqw);width:.42cqw;height:.42cqw;border-width:1px 1px 0 0;border-style:solid;border-color:#9e86b6;transform:rotate(45deg);z-index:1}
-.portfolio .primary-pipeline h2 {color:#3d2a63}
-.portfolio .primary-pipeline p {font-size:1.46cqw;line-height:1.55;margin-top:.65cqw;color:var(--muted)}
-.portfolio .architecture-support {display:grid;grid-template-columns:1fr 1fr;gap:3.4cqw}
-.portfolio .architecture-support h2 {margin-bottom:.76cqw}
-.portfolio .compact-pipeline {gap:1.15cqw}
-.portfolio .compact-pipeline li {padding:.7cqw .5cqw;text-align:center;line-height:1.25;font-size:1.22cqw}
-.portfolio .compact-pipeline li:not(:last-child)::after {width:1cqw}
-.portfolio .compact-pipeline li:not(:last-child)::before {left:calc(100% + .5cqw)}
-.portfolio .footnote {color:var(--muted);line-height:1.45;font-size:1.14cqw;margin-top:1.16cqw}
-.portfolio .demo-links {display:flex;flex-wrap:wrap;gap:.76cqw;margin:1.32cqw 0}
-.portfolio .proofs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.7cqw}
-.portfolio .proofs figure {min-width:0}
-.portfolio .proofs figcaption {font-size:1.18cqw;margin-bottom:.53cqw;line-height:1.35;color:var(--muted)}
-.portfolio .proofs figcaption strong {color:var(--ink)}
-.portfolio .proofs a {display:grid;place-items:center;overflow:hidden;background:#f0eaf3;border:1px solid var(--line);border-radius:9px;padding:.28cqw}
-.portfolio .proofs img {display:block;width:100%;height:26cqw;object-fit:contain}
-.portfolio .handling-rows {margin-top:3.75cqw;border-top:1px solid var(--line)}
-.portfolio .handling-rows div {display:grid;grid-template-columns:1fr 1.5fr;gap:1.5cqw;padding:2.25cqw 0;border-bottom:1px solid var(--line)}
-.portfolio .handling-rows dt {color:var(--cream)}
-.portfolio .handling-rows dd,.portfolio .limits p {color:var(--muted);line-height:1.6;font-size:1.5cqw}
-.portfolio .limits {margin-top:2.6cqw;max-width:55cqw}
-.portfolio .limits p {margin-top:.64cqw}
 .qa {justify-content:center;padding-bottom:6cqw}
 .qa h1 {font-size:8cqw;color:var(--lime)}
 .qa .sub {font-size:2.2cqw}
 @media (max-width:680px) and (orientation:portrait) {
- .cover .wordmark,.portfolio.portfolio-cover .brand {margin-bottom:1cqw}
- .cover .brand-expansion,.portfolio-cover .brand-expansion {margin-bottom:3cqw;font-size:3.8cqw}
+ .cover .wordmark {margin-bottom:1cqw}
+ .cover .brand-expansion {margin-bottom:3cqw;font-size:3.8cqw}
  .presenter {margin-top:3cqw;font-size:4.6cqw}
  .slide {padding-bottom:45px}
  .page-count {position:sticky;inset-block-end:9px;display:table;margin:-34px 9px 10px auto}
  .toolbar {gap:4px;flex-wrap:wrap}
  .toolbar button {padding:4px 7px;font-size:13px}
- .portfolio {padding:6cqw}
- .portfolio h1 {font-size:7.3cqw}
- .portfolio h2,.portfolio dt {font-size:4.6cqw}
- .portfolio .sub {font-size:4cqw;margin-top:3cqw}
- .portfolio .cta,.portfolio .outline-link {min-height:42px;font-size:3.6cqw}
- .portfolio.portfolio-cover {grid-template-columns:1fr}
- .portfolio .cover-copy {padding:6cqw}
- .portfolio .brand {font-size:3.5cqw;margin-bottom:3cqw}
- .portfolio .cover-image {height:48cqw;object-position:50% 38%}
- .portfolio .comparison {gap:3cqw;margin:5cqw 0 4cqw}
- .portfolio .comparison div {padding-top:2cqw}
- .portfolio .comparison dt,.portfolio .comparison dd {font-size:3.6cqw}
- .portfolio .comparison dd {margin-top:1.4cqw}
- .portfolio .differentiator {font-size:3.9cqw;margin-bottom:4cqw}
- .portfolio .site-link {font-size:3.2cqw;margin-top:2cqw}
- .portfolio .architecture-figure {gap:5cqw;margin:5cqw 0 4cqw}
- .portfolio .primary-pipeline {grid-template-columns:1fr;gap:5cqw}
- .portfolio .primary-pipeline li {padding:3cqw 4cqw}
- .portfolio .primary-pipeline li:not(:last-child)::after {top:100%;left:50%;width:1px;height:4.7cqw}
- .portfolio .primary-pipeline li:not(:last-child)::before {top:calc(100% + 2cqw);left:calc(50% - .54cqw);width:1.08cqw;height:1.08cqw;transform:rotate(135deg)}
- .portfolio .primary-pipeline p {font-size:3.9cqw;margin-top:1.3cqw}
- .portfolio .architecture-support {grid-template-columns:1fr;gap:4cqw}
- .portfolio .compact-pipeline {gap:3cqw}
- .portfolio .compact-pipeline li {padding:2cqw 1cqw;font-size:3.3cqw}
- .portfolio .compact-pipeline li:not(:last-child)::after {width:2.7cqw}
- .portfolio .compact-pipeline li:not(:last-child)::before {left:calc(100% + 1.4cqw);width:.8cqw;height:.8cqw}
- .portfolio .footnote {font-size:3.45cqw;margin-top:3.2cqw}
- .portfolio .demo-links {gap:2cqw;margin:4cqw 0}
- .portfolio .proofs {grid-template-columns:1fr;gap:3.6cqw}
- .portfolio .proofs figcaption {font-size:3.9cqw;margin-bottom:1.2cqw}
- .portfolio .proofs img {height:auto;max-height:110cqw}
- .portfolio .handling-rows {margin-top:5cqw}
- .portfolio .handling-rows div {grid-template-columns:1fr;gap:1.3cqw;padding:3.3cqw 0}
- .portfolio .handling-rows dd,.portfolio .limits p {font-size:3.95cqw}
- .portfolio .limits {max-width:none;margin-top:4.5cqw}
  .qa h1 {font-size:14cqw}
  .qa .sub {font-size:4.65cqw}
 }
-.portfolio-only #portfolio {display:none}
 .deck-link {padding:.35em .55em;color:inherit;white-space:nowrap;text-underline-offset:.22em;font-size:clamp(12px,1vw,14px)}
 .deck-link:focus-visible {outline:2px solid currentColor;outline-offset:2px}
-.full-deck-link {display:none}
-.legacy-audience .full-deck-link {display:inline-block}
 @page { size:1280px 720px; margin:0 }
 @media print {
  html,body,main {display:block;height:auto;overflow:visible;margin:0;padding:0;background:white}
@@ -132,9 +34,7 @@
    display:flex!important;position:relative;inset:auto;width:1280px;height:720px;min-height:0;
    break-after:page;break-inside:avoid;print-color-adjust:exact;animation:none!important;
  }
- .slide.qa,.portfolio-only .portfolio-handling {break-after:auto}
- .portfolio-only .slide:not(.portfolio) {display:none!important}
- .slide.portfolio-cover {display:grid!important}
+ .slide.qa {break-after:auto}
  .slide::after {
    content:attr(data-page-count);position:absolute;bottom:18px;right:21px;padding:4px 9px;
    color:white;background:#182623;border-radius:6px;font-size:15px;

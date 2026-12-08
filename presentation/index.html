@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://br-gentle-bonus-az55lu4h-api.compute.c-3.ap-southeast-1.aws.neon.tech; base-uri 'none'; form-action 'none'">
   <title>OOOOTD 발표</title>
-  <meta name="description" content="날씨와 옷장 기반 추천 서비스 OOOOTD의 발표, 포트폴리오, 질의응답">
+  <meta name="description" content="날씨와 옷장 기반 추천 서비스 OOOOTD의 발표와 질의응답">
   <link rel="stylesheet" href="/presentation/style.css?v=combined-15">
-  <link rel="stylesheet" href="/presentation/portfolio.css?v=only-one">
+  <link rel="stylesheet" href="/presentation/portfolio.css?v=main-deck">
 </head>
 <body>
 <main>
@@ -151,81 +151,7 @@
     </div>
   </section>
 
-  <section class="slide portfolio portfolio-cover dark" aria-label="11장 문제와 대상" hidden>
-    <div class="cover-copy">
-      <p class="brand">OOOOTD <span class="portfolio-presenter">발표자 정진주</span></p>
-      <p class="brand-expansion"><strong>Only One</strong> Outfit Of The Day</p>
-      <h1>내 옷장에서 고르는<br>오늘의 코디</h1>
-      <p class="sub">출근하는 직장인이 아침에 예보와 일정을 보고, 옷장에 있는 옷으로 바로 입을 조합을 고릅니다.</p>
-      <dl class="comparison">
-        <div><dt>사용 전</dt><dd>예보를 확인한 뒤 옷장 앞에서 여러 벌을 대 봅니다.</dd></div>
-        <div><dt>사용 후</dt><dd>기온과 용도를 고르면 코디와 부족한 옷을 확인할 수 있습니다.</dd></div>
-      </dl>
-      <p class="differentiator">보유한 옷을 우선 조합하고, 부족한 품목에만 공개 상품을 제안합니다.</p>
-      <a class="cta" href="https://ooootd.onrender.com/?demo=daily" target="_blank" rel="noopener">게스트로 코디 체험</a>
-      <a class="site-link" href="https://ooootd.onrender.com/" target="_blank" rel="noopener">ooootd.onrender.com</a>
-    </div>
-    <img class="cover-image" alt="울 코트와 니트로 구성한 겨울 코디 화보" src="/presentation/media/cover.webp" width="1199" height="1312" fetchpriority="high">
-  </section>
-
-  <section class="slide portfolio portfolio-architecture" aria-label="12장 전체 구조도" hidden>
-    <h1>날씨와 옷장 정보로 룩북을 만듭니다</h1>
-    <p class="sub">같은 18°C라도 일상에서 면접으로 바꾸면, 브라우저가 용도 조건을 다시 적용해 재킷을 포함한 룩북을 만듭니다.</p>
-    <div class="architecture-figure" role="group" aria-label="애플리케이션 및 데이터 흐름">
-      <ol class="pipeline primary-pipeline" aria-label="추천 요청과 저장 흐름">
-        <li><h2>브라우저</h2><p>룩북 추천 및 사진 분류<br>ONNX Runtime Web</p></li>
-        <li><h2>Neon Functions</h2><p>날씨·상품·옷장 API<br>Open-Meteo 예보 조회</p></li>
-        <li><h2>저장소</h2><p>Postgres 상품·옷장<br>Object Storage 비공개 사진</p></li>
-      </ol>
-      <div class="architecture-support">
-        <section>
-          <h2>웹 배포</h2>
-          <ol class="pipeline compact-pipeline" aria-label="정적 웹 배포 순서"><li>GitHub</li><li>Render</li><li>웹 화면</li></ol>
-        </section>
-        <section>
-          <h2>데이터 자동화</h2>
-          <ol class="pipeline compact-pipeline" aria-label="상품 자동화 순서"><li>Neon 예약</li><li>수집·보고</li><li>Postgres</li></ol>
-        </section>
-      </div>
-    </div>
-    <p class="footnote">게스트는 공개 상품을 체험합니다. 개인 옷장과 사진은 서버에서 소유자를 확인한 뒤 조회합니다.</p>
-  </section>
-
-  <section class="slide portfolio portfolio-evidence" aria-label="13장 동작 증거와 체험법" hidden>
-    <h1>같은 18°C에도 용도가 조합을 바꿉니다</h1>
-    <p class="sub">로그인 없이 버튼 한 번으로 일상과 면접 코디를 각각 열 수 있습니다.</p>
-    <div class="demo-links" aria-label="체험할 코디">
-      <a class="cta" href="https://ooootd.onrender.com/?demo=daily" target="_blank" rel="noopener">일상 코디 체험</a>
-      <a class="outline-link" href="https://ooootd.onrender.com/?demo=interview" target="_blank" rel="noopener">면접 코디 체험</a>
-    </div>
-    <div class="proofs">
-      <figure>
-        <figcaption><strong>첫 화면</strong> · 코디 용도 선택</figcaption>
-        <a href="https://ooootd.onrender.com/presentation/media/demo-entry.png" target="_blank" rel="noopener"><img src="/presentation/media/demo-entry.png" alt="로그인 없이 일상 코디 또는 단정한 코디를 고르는 실제 첫 화면"></a>
-      </figure>
-      <figure>
-        <figcaption><strong>일상</strong> · 상품 3개</figcaption>
-        <a href="https://ooootd.onrender.com/presentation/media/demo-daily.png" target="_blank" rel="noopener"><img src="/presentation/media/demo-daily.png" alt="예시 기온 18도에서 일상 용도로 조회한 실제 룩북"></a>
-      </figure>
-      <figure>
-        <figcaption><strong>면접</strong> · 재킷 포함 4개</figcaption>
-        <a href="https://ooootd.onrender.com/presentation/media/demo-interview.png" target="_blank" rel="noopener"><img src="/presentation/media/demo-interview.png" alt="같은 예시 기온 18도에서 면접 용도로 조회한 실제 룩북"></a>
-      </figure>
-    </div>
-    <p class="footnote">기온은 시연용 고정값입니다. 결과와 표시 가격은 수집한 공개 상품 데이터에 기반합니다.</p>
-  </section>
-
-  <section class="slide portfolio portfolio-handling dark" aria-label="14장 트러블슈팅과 한계" hidden>
-    <h1>추천이 막혔을 때 확인할 수 있는 것</h1>
-    <p class="sub">응답을 기다릴 때와 조건에 맞는 옷이 부족할 때 화면에서 다음 행동을 안내합니다.</p>
-    <dl class="handling-rows">
-      <div><dt>상품 조회가 느리거나 실패할 때</dt><dd>로딩과 실패를 구분해 알립니다. 실패하면 같은 화면에서 다시 조회할 수 있습니다.</dd></div>
-      <div><dt>채팅에서 대상 품목이 애매할 때</dt><dd>현재 코디와 최근 변경을 참고합니다. 대상이 여럿이면 바꿀 품목을 한 번 확인합니다.</dd></div>
-    </dl>
-    <div class="limits"><h2>현재 한계</h2><p>채팅은 현재 기본 한국어 해석을 사용합니다. 공개 상품 가격은 수집 시점 기준이며 구매 전 판매처에서 가격과 재고를 확인할 수 있습니다.</p></div>
-  </section>
-
-  <section class="slide qa dark" aria-label="15장 Q&A" hidden>
+  <section class="slide qa dark" aria-label="11장 Q&A" hidden>
     <p class="wordmark">OOOOTD</p>
     <h1>Q&amp;A</h1>
     <p class="sub">질문을 받겠습니다. 경청해 주셔서 감사합니다.</p>
@@ -234,41 +160,24 @@
 </div>
 </main>
 <nav class="toolbar" aria-label="발표 조작">
-  <button class="local-only" id="previous" type="button">이전</button><button class="local-only" id="next" type="button">다음</button><button class="local-only" id="portfolio" type="button">포트폴리오</button><button class="local-only" id="full" type="button">전체화면</button>
+  <button class="local-only" id="previous" type="button">이전</button><button class="local-only" id="next" type="button">다음</button><button class="local-only" id="full" type="button">전체화면</button>
   <a class="deck-link" href="/?presentation=control">관리자 발표 조작</a>
-  <a class="deck-link full-deck-link" href="/presentation/?deck=full">전체 발표 15장 보기</a>
 </nav>
 <script>
 const get=id=>document.getElementById(id);
 const session=new URLSearchParams(location.search);
 const fromHome=session.get('live')==='1';
-const portfolioOnly=!fromHome&&session.get('portfolio')==='1';
 const fullDeck=!fromHome&&session.get('deck')==='full';
-const allPages=[...document.querySelectorAll('.slide')];
-const portfolioPages=allPages.filter(page=>page.classList.contains('portfolio'));
-const slideLabels=allPages.map(page=>page.getAttribute('aria-label').replace(/^\d+장\s*/,''));
-let pages;
+const pages=[...document.querySelectorAll('.slide')];
 let index=-1;
-function selectDeck(nextPages){
- if(pages===nextPages)return;
- pages=nextPages;
- index=-1;
- document.body.classList.toggle('portfolio-only',pages===portfolioPages);
- for(const [i,page] of pages.entries()){
-  const label=slideLabels[allPages.indexOf(page)];
-  page.setAttribute('aria-label',(i+1)+'장'+(label?' '+label:''));
-  page.dataset.pageCount=(i+1)+' / '+pages.length;
- }
-}
-selectDeck(portfolioOnly?portfolioPages:allPages);
-if(portfolioOnly)document.title='OOOOTD 포트폴리오';
+for(const [i,page] of pages.entries())page.dataset.pageCount=(i+1)+' / '+pages.length;
 let audience=fromHome;
 document.body.classList.toggle('audience',audience);
 function show(value){
  const next=Math.max(0,Math.min(pages.length-1,value));
  if(next!==index)get('stage').closest('main').scrollTop=0;
  index=next;
- for(const page of allPages){
+ for(const page of pages){
   const visible=page===pages[index];
   page.hidden=!visible;
   page.classList.toggle('play',visible);
@@ -278,19 +187,15 @@ function show(value){
  get('next').disabled=index===pages.length-1;
 }
 window.addEventListener('ooootd-presentation-state',({detail})=>{
- if(portfolioOnly||fullDeck)return;
+ if(fullDeck)return;
  const wasAudience=audience;
  audience=detail.active;
- const legacyAudience=audience&&detail.total===portfolioPages.length;
  document.body.classList.toggle('audience',audience);
- document.body.classList.toggle('legacy-audience',legacyAudience);
- selectDeck(legacyAudience?portfolioPages:allPages);
  if(audience&&index!==detail.index)show(detail.index);
  if(!audience&&wasAudience)show(requestedIndex);
 });
 get('previous').onclick=()=>{if(!audience)show(index-1)};
 get('next').onclick=()=>{if(!audience)show(index+1)};
-get('portfolio').onclick=()=>{if(!audience)show(pages.indexOf(portfolioPages[0]))};
 get('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}
 };

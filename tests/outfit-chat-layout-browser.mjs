@@ -108,10 +108,12 @@ try{
    assert.equal((await sent).postDataJSON().message,question,scenario.name);
    await progress.waitFor({state:'visible'});
    assert.equal((await progress.textContent()).trim(),'대답하는 중…',scenario.name);
-   assert.equal(await panel.evaluate(el=>el.open),false,scenario.name);
+   assert.equal(await panel.evaluate(el=>el.open),true,scenario.name);
+   assert.equal(await progress.evaluate(el=>el.parentElement.id),'outfit-chat-log',scenario.name);
+   assert.equal(await progress.evaluate(el=>el.previousElementSibling.querySelector('p').textContent),question,scenario.name);
+   assert.equal(await page.locator('#outfit-chat-send').isDisabled(),true,scenario.name);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),scenario.viewport.width,scenario.name);
    if(scenario.keepClosed){
-    await launch.click();
     await page.locator('#outfit-chat-close').click();
     assert.equal(await panel.evaluate(el=>el.open),false,scenario.name);
    }
@@ -120,6 +122,7 @@ try{
    assert.equal(await panel.evaluate(el=>el.open),!scenario.keepClosed,scenario.name);
    const answer=page.locator('#outfit-chat-log').getByText(scenario.answer,{exact:true});
    await answer.waitFor({state:scenario.keepClosed?'attached':'visible'});
+   if(!scenario.keepClosed)assert.equal(await page.locator('#outfit-chat-send').isEnabled(),true,scenario.name);
    if(scenario.retry)assert.equal(await input.inputValue(),question,'the failed request text is available to retry');
   }finally{
    held.resolve();
@@ -144,9 +147,32 @@ try{
   await Promise.resolve();
  });
  await aborted.locator('#outfit-chat-progress').waitFor({state:'hidden'});
- assert.equal(await aborted.locator('#outfit-chat').evaluate(el=>el.open),false,'an aborted reply cannot reopen chat');
+ assert.equal(await aborted.locator('#outfit-chat').evaluate(el=>el.open),true,'an aborted reply leaves the open chat in place');
  assert.equal(await aborted.locator('#outfit-chat-log').getByText('이미 취소된 답변입니다.',{exact:true}).count(),0);
  await aborted.close();
+
+ const dates=await openLookbook({width:1280,height:800});
+ await dates.waitForFunction(()=>window.ooootdCloudReady===true);
+ await dates.evaluate(()=>{
+  window.appliedChatDates=[];
+  const intents=[{dayOffset:7,city:'Daegu'},{day:'today'},{dayOffset:7}];
+  window.ooootdChatRequest=async()=>({source:'gemini',intent:{action:'recommend',...intents.shift()}});
+  window.ooootdOutfitChat.apply=async conditions=>{
+   window.appliedChatDates.push(conditions);
+   return {hasOutfit:true,reason:'날짜 조건 확인'};
+  };
+ });
+ await dates.locator('#outfit-chat-launcher').click();
+ for(const [index,prompt] of ['7일 뒤 대구 나들이','오늘로 바꿔줘','다시 7일 뒤로 바꿔줘'].entries()){
+  await dates.locator('#outfit-chat-input').fill(prompt);
+  await dates.locator('#outfit-chat-send').click();
+  await dates.waitForFunction(count=>window.appliedChatDates.length===count,index+1);
+  await dates.locator('#outfit-chat-progress').waitFor({state:'hidden'});
+ }
+ assert.deepEqual(await dates.evaluate(()=>window.appliedChatDates),[
+  {dayOffset:7,city:'Daegu'},{day:'today',city:'Daegu'},{dayOffset:7,city:'Daegu'},
+ ]);
+ await dates.close();
  assert.deepEqual(errors,[]);
- console.log('Chat layout passed at 375px and 1280px, including reply progress, retry and manual close.');
+ console.log('Chat stays open at 375px and 1280px, with in-chat reply progress, retry and manual close.');
 }finally{await browser.close();}
