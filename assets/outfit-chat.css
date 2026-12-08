@@ -26,6 +26,35 @@
 .outfit-chat > summary::-webkit-details-marker { display: none; }
 .outfit-chat > summary:focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
 .outfit-chat[open] > summary .outfit-chat-chevron { transform: rotate(180deg); }
+.outfit-chat > summary .outfit-chat-progress { display: none; }
+.outfit-chat[data-reply-pending] > summary > :not(.outfit-chat-progress) { display: none; }
+.outfit-chat[data-reply-pending] > summary .outfit-chat-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  white-space: nowrap;
+}
+.outfit-chat-progress::before {
+  content: '';
+  width: .8em;
+  height: .8em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: outfit-chat-spin .8s linear infinite;
+}
+@keyframes outfit-chat-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .outfit-chat-progress::before { animation: none; }
+}
+.outfit-chat-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .outfit-chat-body {
   position: fixed;
   z-index: 60;

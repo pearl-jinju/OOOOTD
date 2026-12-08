@@ -12,10 +12,12 @@ const log=$('outfit-chat-log');
 const form=$('outfit-chat-form');
 const input=$('outfit-chat-input');
 const status=$('outfit-chat-status');
+const announcement=$('outfit-chat-announcement');
 const send=$('outfit-chat-send');
 const mic=$('outfit-chat-mic');
 const engine=window.ooootdOutfitChat;
 let context={},controller=null,recording=null,openingMic=false,revision=0;
+let pendingReply=null;
 let pendingFavorite=null,awaitingFavoriteApproval=null;
 let dialogue=[];
 let savedScope=null,savedAccount;
@@ -72,6 +74,28 @@ function button(row,label,run){
 function busy(value){
  send.disabled=value;
  mic.disabled=value;
+}
+function showReplyProgress(active){
+ panel.toggleAttribute('data-reply-pending',active);
+ announcement.textContent=active?'대답하는 중…':'';
+}
+function beginReply(task){
+ pendingReply={task,reopen:panel.open,focusInput:false};
+ showReplyProgress(true);
+ if(panel.open){
+  if(panel.contains(document.activeElement))launcher.focus({preventScroll:true});
+  panel.open=false;
+ }
+}
+function finishReply(task){
+ const reply=pendingReply;
+ if(reply?.task!==task)return;
+ pendingReply=null;
+ showReplyProgress(false);
+ if(task.signal.aborted||!reply.reopen||panel.open)return;
+ const focusWasOnLauncher=document.activeElement===launcher;
+ panel.open=true;
+ if(focusWasOnLauncher&&reply.focusInput)input.focus({preventScroll:true});
 }
 function openTab(tab,target){
  const button=[...document.querySelectorAll('.tab-btn')].find(node=>node.getAttribute('onclick')?.includes("'"+tab+"'"));
@@ -304,6 +328,7 @@ async function execute(patch,options={}){
  const task=new AbortController();
  revision++;
  controller=task;
+ if(!patch)beginReply(task);
  busy(true);
  try{
   if(!patch){
@@ -311,12 +336,15 @@ async function execute(patch,options={}){
    if(!request)throw Error('옷장에 연결 중이에요. 잠시 뒤 다시 시도해주세요.');
    const look=engine.result();
    const lookbook=look.hasOutfit?[look.conditions,look.weather,look.reason].filter(Boolean).join(' · '):'';
+   const signal=typeof AbortSignal.any==='function'?AbortSignal.any([task.signal,AbortSignal.timeout(20000)]):task.signal;
    const result=await request('/chat/interpret',{
     message:options.text,context,history:options.history,lookbook,
     lookbookItems:look.items?.map(({category,color})=>({category,color})),
     focusedCategories:look.focusedCategories,
     lastReplacementCategory:look.lastReplacementCategory,
-   },task.signal);
+   },signal);
+   if(task.signal.aborted)return;
+   if(signal.aborted)throw signal.reason;
    patch=result.intent;
    status.textContent=result.source==='local'?'기본 한국어 해석을 사용 중이에요.':'';
   }
@@ -325,7 +353,10 @@ async function execute(patch,options={}){
   if(patch.action==='help'){help();return}
   if(patch.action==='clarify'||patch.action==='respond'){
    message(patch.reply||'바꾸고 싶은 품목이나 원하는 조건을 조금만 더 알려주세요.');
-   if(patch.action==='clarify'&&panel.open)input.focus({preventScroll:true});
+   if(patch.action==='clarify'){
+    if(pendingReply?.task===task)pendingReply.focusInput=true;
+    if(panel.open)input.focus({preventScroll:true});
+   }
    return;
   }
   if(patch.action==='favorite'){
@@ -380,13 +411,15 @@ async function execute(patch,options={}){
  }catch(error){
   if(!task.signal.aborted){
    if(options.text&&!input.value)input.value=options.text;
+   if(pendingReply?.task===task)pendingReply.focusInput=true;
    const fallback='채팅 연결에 실패했어요. 연결을 확인한 뒤 다시 시도해주세요.';
-   message(error.status===404?'채팅 서버가 아직 연결되지 않았어요.':error instanceof TypeError?fallback:error.message||fallback);
+   message(error.name==='TimeoutError'?'답변이 지연됐어요. 다시 보내 주세요.':
+    error.status===404?'채팅 서버가 아직 연결되지 않았어요.':error instanceof TypeError?fallback:error.message||fallback);
   }
  }finally{
   if(controller===task){
    controller=null;busy(false);
-   if(status.textContent==='코디 요청을 확인 중이에요.')status.textContent='';
+   finishReply(task);
   }
  }
 }
@@ -413,7 +446,6 @@ form.addEventListener('submit',event=>{
  const faq=answerChatFaq(text);
  if(faq){pendingFavorite=null;showFaq(faq);return}
  if(handleFavorite(text))return;
- status.textContent='코디 요청을 확인 중이에요.';
  execute(null,{text,history});
 });
 $('outfit-chat-examples').addEventListener('click',event=>{
@@ -513,6 +545,8 @@ function reset(){
  revision++;
  controller?.abort();
  controller=null;
+ pendingReply=null;
+ showReplyProgress(false);
  stopRecording(true);
  recording=null;
  context={};
@@ -558,7 +592,8 @@ window.ooootdSetChatAccount=syncSavedConversation;
 syncSavedConversation();
 panel.addEventListener('toggle',()=>{
  if(panel.open){
-  closeButton.focus({preventScroll:true});
+  log.scrollTop=log.scrollHeight;
+  if(document.activeElement===launcher||document.activeElement===document.body)closeButton.focus({preventScroll:true});
   return;
  }
  if(recording){
@@ -572,9 +607,13 @@ panel.addEventListener('toggle',()=>{
 window.addEventListener('pagehide',()=>stopRecording(true));
 
 function closeChat(){
+ if(pendingReply)pendingReply.reopen=false;
  panel.open=false;
  launcher.focus({preventScroll:true});
 }
+launcher.addEventListener('click',()=>{
+ if(pendingReply)pendingReply.reopen=false;
+});
 closeButton.addEventListener('click',closeChat);
 panel.addEventListener('keydown',event=>{
  if(event.key!=='Escape'||!panel.open)return;

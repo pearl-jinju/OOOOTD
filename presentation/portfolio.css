@@ -1,3 +1,8 @@
+.cover .wordmark,.portfolio.portfolio-cover .brand {margin-bottom:.35cqw}
+.brand-expansion {margin:0 0 1.6cqw;color:#dbe5dc;font-size:1.65cqw;line-height:1.3}
+.brand-expansion strong {font-weight:850;color:var(--lime)}
+.portfolio-cover .brand-expansion {color:var(--muted);font-size:1.4cqw}
+.portfolio-cover .brand-expansion strong {color:var(--cream)}
 .presenter { margin-top:1.8cqw; color:var(--lime); font-size:1.95cqw; font-weight:750 }
 .page-count {
   position:absolute; z-index:2; inset-inline-end:1.7cqw; inset-block-end:1.25cqw;
@@ -68,6 +73,8 @@
 .qa h1 {font-size:8cqw;color:var(--lime)}
 .qa .sub {font-size:2.2cqw}
 @media (max-width:680px) and (orientation:portrait) {
+ .cover .wordmark,.portfolio.portfolio-cover .brand {margin-bottom:1cqw}
+ .cover .brand-expansion,.portfolio-cover .brand-expansion {margin-bottom:3cqw;font-size:3.8cqw}
  .presenter {margin-top:3cqw;font-size:4.6cqw}
  .slide {padding-bottom:45px}
  .page-count {position:sticky;inset-block-end:9px;display:table;margin:-34px 9px 10px auto}

@@ -882,9 +882,9 @@
   <link rel="stylesheet" href="/assets/lookbook-purchases.css">
   <link rel="stylesheet" href="/assets/runtime-explorer.css">
   <link rel="stylesheet" href="/assets/mascot-layout.css">
-  <link rel="stylesheet" href="/assets/outfit-chat.css?v=viewport">
+  <link rel="stylesheet" href="/assets/outfit-chat.css?v=reply-progress">
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
-  <link rel="stylesheet" href="/assets/home-lookbook.css?v=chat-toolbar">
+  <link rel="stylesheet" href="/assets/home-lookbook.css?v=only-one">
   <link rel="stylesheet" href="/assets/recommendation-guide.css">
   <link rel="stylesheet" href="/assets/presentation-controls.css?v=1">
 </head>
@@ -910,6 +910,7 @@
         <span class="home-brand-icon"><i class="fa-solid fa-shirt" aria-hidden="true"></i></span>
         <div>
           <h1 class="logo">OOOOTD</h1>
+          <p class="home-brand-expansion"><strong>Only One</strong> Outfit Of The Day</p>
         </div>
       </div>
       <p class="desc">출근 전, 날씨와 일정에 맞춰 내 옷부터 골라요.</p>
@@ -1147,7 +1148,7 @@
           <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span class="weather-refresh-label">갱신</span>
         </button>
         <details class="outfit-chat" id="outfit-chat">
-    <summary id="outfit-chat-launcher" aria-label="AI 코디 채팅"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="outfit-chat-full-label">AI 코디 채팅</span><span class="outfit-chat-short-label" aria-hidden="true">채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span></summary>
+    <summary id="outfit-chat-launcher" aria-label="AI 코디 채팅"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="outfit-chat-full-label">AI 코디 채팅</span><span class="outfit-chat-short-label" aria-hidden="true">채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span><span id="outfit-chat-progress" class="outfit-chat-progress" aria-hidden="true">대답하는 중…</span></summary>
     <div class="outfit-chat-body" role="region" aria-labelledby="outfit-chat-title">
       <div class="outfit-chat-panel-heading">
         <strong id="outfit-chat-title">AI 코디 채팅</strong>
@@ -1182,6 +1183,7 @@
       </details>
     </div>
   </details>
+        <span id="outfit-chat-announcement" class="outfit-chat-announcement" role="status"></span>
       </div>
     </div>
 
@@ -3280,7 +3282,7 @@
   </script>
   <script type="module" src="/assets/cloud.js?v=ready-state"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=viewport"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=reply-progress"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>
 </body>
 </html>

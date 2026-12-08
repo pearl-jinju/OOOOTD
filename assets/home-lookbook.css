@@ -23,6 +23,13 @@ body { background: var(--home-paper); }
   line-height: 1;
   font-weight: 850;
 }
+.home-heading .home-brand-expansion {
+  margin: 7px 0 0;
+  color: var(--home-muted);
+  font-size: clamp(.73rem, 2.5vw, .94rem);
+  line-height: 1.35;
+}
+.home-heading .home-brand-expansion strong { color: var(--home-accent); }
 .home-heading .desc {
   color: var(--home-muted);
   font-size: clamp(.8rem, 2vw, .95rem);

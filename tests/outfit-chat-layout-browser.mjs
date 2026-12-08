@@ -12,7 +12,7 @@ const contentTypes={'.css':'text/css','.js':'text/javascript','.mjs':'text/javas
 const browser=await chromium.launch({channel:process.env.OOOOTD_TEST_BROWSER_CHANNEL,headless:true});
 const errors=[];
 
-async function openLookbook(viewport){
+async function openLookbook(viewport,replyToChat){
  const page=await browser.newPage({viewport,hasTouch:viewport.width<600,isMobile:viewport.width<600});
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/*',async route=>{
@@ -27,6 +27,7 @@ async function openLookbook(viewport){
    case '/session':return route.fulfill({json:{userId:'local-test-guest',token:'local-test-session'}});
    case '/closet':return route.fulfill({json:{items:[]}});
    case '/profile':return route.fulfill({json:{sizes:{}}});
+   case '/chat/interpret':if(replyToChat)return route.fulfill(await replyToChat());break;
   }
   if(url.pathname.startsWith('/assets/')&&contentTypes[extname(url.pathname)]){
    try{return route.fulfill({contentType:contentTypes[extname(url.pathname)],body:await read(url.pathname.slice(1))});}catch{}
@@ -85,6 +86,67 @@ try{
  await desktop.keyboard.press('Escape');
  assert.equal(await desktop.locator('#outfit-chat').evaluate(el=>el.open),false);
  assert.equal(await desktopLauncher.evaluate(el=>el===document.activeElement),true);
+
+ const success={json:{source:'gemini',intent:{action:'respond',reply:'테스트 답변입니다.'}}};
+ const failure={status:503,json:{error:'테스트 연결 오류입니다.'}};
+ const question='오늘 이 신발은 왜 골랐어요?';
+ for(const scenario of [
+  {name:'successful mobile reply',viewport:{width:375,height:667},response:success,answer:'테스트 답변입니다.'},
+  {name:'desktop retry after failure',viewport:{width:1280,height:800},response:failure,answer:'테스트 연결 오류입니다.',retry:true},
+  {name:'manual close while waiting',viewport:{width:375,height:667},response:success,answer:'테스트 답변입니다.',keepClosed:true},
+ ]){
+  const held=Promise.withResolvers();
+  const page=await openLookbook(scenario.viewport,async()=>{await held.promise;return scenario.response;});
+  try{
+   await page.waitForFunction(()=>window.ooootdCloudReady===true);
+   const panel=page.locator('#outfit-chat'),launch=page.locator('#outfit-chat-launcher');
+   const progress=page.locator('#outfit-chat-progress'),input=page.locator('#outfit-chat-input');
+   await launch.click();
+   await input.fill(question);
+   const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/chat/interpret');
+   await page.locator('#outfit-chat-send').click();
+   assert.equal((await sent).postDataJSON().message,question,scenario.name);
+   await progress.waitFor({state:'visible'});
+   assert.equal((await progress.textContent()).trim(),'대답하는 중…',scenario.name);
+   assert.equal(await panel.evaluate(el=>el.open),false,scenario.name);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),scenario.viewport.width,scenario.name);
+   if(scenario.keepClosed){
+    await launch.click();
+    await page.locator('#outfit-chat-close').click();
+    assert.equal(await panel.evaluate(el=>el.open),false,scenario.name);
+   }
+   held.resolve();
+   await progress.waitFor({state:'hidden'});
+   assert.equal(await panel.evaluate(el=>el.open),!scenario.keepClosed,scenario.name);
+   const answer=page.locator('#outfit-chat-log').getByText(scenario.answer,{exact:true});
+   await answer.waitFor({state:scenario.keepClosed?'attached':'visible'});
+   if(scenario.retry)assert.equal(await input.inputValue(),question,'the failed request text is available to retry');
+  }finally{
+   held.resolve();
+   await page.close();
+  }
+ }
+ const aborted=await openLookbook({width:375,height:667});
+ await aborted.waitForFunction(()=>window.ooootdCloudReady===true);
+ await aborted.evaluate(()=>{
+  window.ooootdChatRequest=()=>new Promise(resolve=>{
+   window.finishLateChatFixture=()=>resolve({intent:{action:'respond',reply:'이미 취소된 답변입니다.'},source:'gemini'});
+  });
+ });
+ await aborted.locator('#outfit-chat-launcher').click();
+ await aborted.locator('#outfit-chat-input').fill(question);
+ await aborted.locator('#outfit-chat-send').click();
+ await aborted.locator('#outfit-chat-progress').waitFor({state:'visible'});
+ await aborted.waitForFunction(()=>typeof window.finishLateChatFixture==='function');
+ await aborted.evaluate(async()=>{
+  window.dispatchEvent(new CustomEvent('ooootd-outfit-conditions-cleared',{detail:['budget']}));
+  window.finishLateChatFixture();
+  await Promise.resolve();
+ });
+ await aborted.locator('#outfit-chat-progress').waitFor({state:'hidden'});
+ assert.equal(await aborted.locator('#outfit-chat').evaluate(el=>el.open),false,'an aborted reply cannot reopen chat');
+ assert.equal(await aborted.locator('#outfit-chat-log').getByText('이미 취소된 답변입니다.',{exact:true}).count(),0);
+ await aborted.close();
  assert.deepEqual(errors,[]);
- console.log('Chat layout passed at 375px and 1280px with touch, close, Escape and an uncovered lookbook favorite.');
+ console.log('Chat layout passed at 375px and 1280px, including reply progress, retry and manual close.');
 }finally{await browser.close();}
