@@ -1540,7 +1540,7 @@
     </footer>
   </div>
 
-  <script src="/assets/outfit-rules-layers.js?v=first-look"></script>
+  <script src="/assets/outfit-rules-layers.js?v=chat-context"></script>
   <script>
     /* ==========================================================
        실제 크롤링된 300종 의류 데이터베이스 (남성/여성 태깅 완료)
@@ -1987,15 +1987,28 @@
         (item.isOwned||withinCatalogPrice(item,budgetScope==='item'?chatConditions:{budget}))&&
         (item.isOwned||item.availability!=='sold_out');
     }
+    const subduedStyleScores=new WeakMap();
+    function outfitItemStyleScore(item,style){
+      if(!style)return 0;
+      const name=item.name||'';
+      if(style==='comfortable')return /스니커즈|운동화|레귤러|와이드|밴딩|신축|스웨트|스판|스트레치/i.test(name)?9:0;
+      if(style==='formal')return /블레이저|슬랙스|로퍼|셔츠|재킷|자켓|정장/i.test(name)?9:0;
+      if(style!=='understated')return 0;
+      if(!subduedStyleScores.has(item)){
+        const {productTags:tags}=OOOOTD_RULES.withProductTags(item);
+        const vivid=tags.tone?.includes('vivid')||!tags.tone?.includes('muted')&&['red','orange','yellow','pink','purple','lime','point'].includes(item.color);
+        const patterned=tags.pattern?.some(pattern=>pattern!=='solid');
+        const boldDetail=/빅.?로고|대형.?로고|스팽글|시퀸|타이.?다이|big.?logo|sequins?|tie.?dye/i.test(name);
+        const score=(tags.pattern?.includes('solid')&&!patterned?4:0)-(vivid?14:0)-(patterned?18:0)-(boldDetail?12:0);
+        subduedStyleScores.set(item,score);
+      }
+      return subduedStyleScores.get(item);
+    }
     function chatStyleBonus(item,conditions=chatConditions){
       if(!conditions)return 0;
       const color=conditions.preferColor===item.color?12:0;
       const tone=conditions.tone&&matchesLookbookTone(item,conditions.tone)?10:0;
-      const name=item.name||'';
-      const comfortable=/스니커즈|운동화|레귤러|와이드|밴딩|신축|스웨트|스판|스트레치/i;
-      const formal=/블레이저|슬랙스|로퍼|셔츠|재킷|자켓|정장/i;
-      return color+tone+(conditions.style==='comfortable'&&comfortable.test(name)||
-        conditions.style==='formal'&&formal.test(name)?9:0);
+      return color+tone+outfitItemStyleScore(item,conditions.style);
     }
     function clearOutfitChat(){
       if(chatModeBefore===null&&!displayedAlternative?.appliedEdits?.length)return;
@@ -2013,7 +2026,10 @@
       const weather=currentWeather.isFallback?'날씨를 조회하지 못해 임시 기온 15°C를 사용했어요.':
         `${currentWeather.date||''} ${currentWeather.temp}°C · ${parseWeatherCode(currentWeather.code).text}`.trim();
       const selected=displayedAlternative||rankedCombos[currentRankIndex];
-      return {shortage,conditions,weather,mode:recommendationMode,closetReady:!!chatClosetOwner,
+      const items=visibleLookbookItems().filter(item=>!item.isOwned||chatClosetOwner)
+        .map(item=>({category:item.category,color:item.color,isOwned:Boolean(item.isOwned)}));
+      const focusedCategories=(selected?.adjustedCategories||[]).filter(category=>items.some(item=>item.category===category));
+      return {shortage,conditions,weather,mode:recommendationMode,closetReady:!!chatClosetOwner,items,focusedCategories,
         hasOutfit:!!selected,hasNext:rankedCombos.length>1,hasSimilar:!document.getElementById('similar-combo-btn').disabled,
         lastReplacementCategory:selected?.replacementCategory,budgetLabel:chatBudgetLabel(chatConditions),
         reason:selected||runningConditions()!=='dry'?document.getElementById('lookbook-reason').textContent:''};
@@ -2038,11 +2054,13 @@
       return !tone||lookbookTones[tone]?.includes(item.color);
     }
     function replaceLookbookItem(request){
-      const edits=Array.isArray(request.edits)&&request.edits.length?request.edits:[request];
-      const categories=edits.map(edit=>edit.category);
-      if(categories.some(category=>!Object.hasOwn(chatCategoryLabels,category))||new Set(categories).size!==categories.length){
+      let edits=Array.isArray(request.edits)&&request.edits.length?request.edits:request.category?[request]:[];
+      const targets=edits.map(edit=>edit.category);
+      const kept=new Set(Array.isArray(request.keepCategories)?request.keepCategories:[]);
+      if(targets.some(category=>!Object.hasOwn(chatCategoryLabels,category))||new Set(targets).size!==targets.length){
         return {error:'바꿀 품목을 상의, 하의, 신발, 아우터 중에서 알려주세요.'};
       }
+      if(targets.some(category=>kept.has(category)))return {error:'같은 품목에 유지와 변경 조건이 함께 있어요. 어느 쪽인지 알려주세요.'};
       const current=displayedAlternative||rankedCombos[currentRankIndex];
       if(!current)return {error:'현재 룩북에 코디가 없어요. 먼저 코디를 추천받아 주세요.'};
       const source=outfitPool();
@@ -2050,6 +2068,44 @@
       const nameContains=(item,value)=>!value||chatName(item.name).includes(chatName(value));
       const withItem=(items,category,item)=>items.some(old=>old.category===category)?
         items.flatMap(old=>old.category!==category?[old]:item?[item]:[]):[...items,item];
+      const budgetAllows=outfit=>chatBudgetAllows(outfit)&&
+        [request,...edits].every(edit=>edit.budgetScope!=='outfit'||withinPriceBounds(chatCost(outfit),edit));
+      const optionsFor=(edit,items,original)=>{
+        const {category}=edit;
+        const candidates=edit.operation==='add'&&recommendationMode==='mixed'&&!source.some(item=>item.category===category)?
+          availableRecommendedClothes():source;
+        return candidates.filter(item=>item.category===category&&
+          !sameGarment(item,original)&&isEligibleOutfitItem(item)&&item.availability!=='sold_out'&&
+          (!edit.preferColor||item.color===edit.preferColor)&&(!edit.avoidColor||item.color!==edit.avoidColor)&&matchesLookbookTone(item,edit.tone)&&
+          nameContains(item,edit.include)&&(!edit.exclude||!nameContains(item,edit.exclude))&&
+          (item.isOwned||edit.budgetScope==='outfit'||withinCatalogPrice(item,edit)))
+          .map(item=>({item,score:scoreOutfit(withItem(items,category,item),outerPolicy).totalScore+chatStyleBonus(item,edit)}))
+          .sort((a,b)=>b.score-a.score||a.item.id-b.item.id);
+      };
+      let inferred;
+      if(!edits.length){
+        if(!request.style&&!request.tone||request.operation&&request.operation!=='replace'||request.preferColor||request.avoidColor||request.include||request.exclude){
+          return {error:'바꿀 품목이나 원하는 분위기를 알려주세요.'};
+        }
+        for(const original of visibleLookbookItems()){
+          const category=original.category;
+          if(kept.has(category)||pinnedGarments.has(category)||chatItem?.category===category)continue;
+          const edit={...request,category};
+          const originalStyle=outfitItemStyleScore(original,request.style);
+          const toneGain=request.tone&&!matchesLookbookTone(original,request.tone)?10:0;
+          for(const option of optionsFor(edit,current.items,original)){
+            const styleGain=outfitItemStyleScore(option.item,request.style)-originalStyle;
+            const gain=styleGain+toneGain;
+            if(styleGain<0||gain<=0||!budgetAllows(withItem(current.items,category,option.item)))continue;
+            if(!inferred||gain>inferred.gain||gain===inferred.gain&&option.score>inferred.score){
+              inferred={...option,edit,gain};
+            }
+          }
+        }
+        if(!inferred)return {error:'유지할 옷과 현재 조건을 지키면서 더 잘 맞는 후보를 찾지 못했어요. 지금 코디를 그대로 뒀어요.'};
+        edits=[inferred.edit];
+      }
+      const categories=edits.map(edit=>edit.category);
       const changes=[];
       let items=current.items;
       for(const edit of edits){
@@ -2070,15 +2126,7 @@
         }
         if(operation==='replace'&&!original)return {error:'현재 룩북에 '+label+'이(가) 들어 있지 않아요.'};
         const tried=edits.length===1&&current.replacementCategory===category?(current.triedReplacements||[]):original?[original]:[];
-        const candidates=operation==='add'&&recommendationMode==='mixed'&&!source.some(item=>item.category===category)?
-          availableRecommendedClothes():source;
-        const options=candidates.filter(item=>item.category===category&&
-          !sameGarment(item,original)&&isEligibleOutfitItem(item)&&item.availability!=='sold_out'&&
-          (!edit.preferColor||item.color===edit.preferColor)&&(!edit.avoidColor||item.color!==edit.avoidColor)&&matchesLookbookTone(item,edit.tone)&&
-          nameContains(item,edit.include)&&(!edit.exclude||!nameContains(item,edit.exclude))&&
-          (item.isOwned||edit.budgetScope==='outfit'||withinCatalogPrice(item,edit)))
-          .map(item=>({item,score:scoreOutfit(withItem(items,category,item),outerPolicy).totalScore+chatStyleBonus(item,edit)}))
-          .sort((a,b)=>b.score-a.score||a.item.id-b.item.id);
+        const options=inferred?[inferred]:optionsFor(edit,items,original);
         if(!options.length)return {error:'현재 추천 범위에서 '+label+'에 맞는 후보가 없어요. 다른 조건으로 요청해 주세요.'};
         const selected=(options.find(option=>!tried.some(item=>sameGarment(item,option.item)))||options[0]).item;
         const cheapest=options.reduce((best,option)=>chatItemCost(option.item)<chatItemCost(best)?option.item:best,selected);
@@ -2087,8 +2135,6 @@
         items=withItem(items,category,selected);
         changes.push({category,operation,original,selected,cheapest,priciest,tried});
       }
-      const budgetAllows=outfit=>chatBudgetAllows(outfit)&&
-        [request,...edits].every(edit=>edit.budgetScope!=='outfit'||withinPriceBounds(chatCost(outfit),edit));
       if(!budgetAllows(items)){
         const minimum=[chatConditions,request,...edits].reduce((value,conditions)=>
           conditions?.budgetScope!=='item'?Math.max(value,conditions?.minBudget||0):value,0);
@@ -2113,21 +2159,22 @@
       const preview=isLookbookPreview();
       const replacements=changes.map(({category,operation,original,selected})=>{
         const visible=!preview||!['bottom','shoes'].includes(category);
-        return {label:chatCategoryLabels[category],operation,previous:visible?original?.name:null,current:visible?selected?.name:null};
+        return {category,label:chatCategoryLabels[category],operation,previous:visible?original?.name:null,current:visible?selected?.name:null};
       });
-      return {...chatResult(),replacement:replacements[0],replacements,
+      return {...chatResult(),outfitChanged:true,replacement:replacements[0],replacements,
         budgetLabel:chatBudgetLabel(request,'item')||chatBudgetLabel(chatConditions)};
     }
     async function applyOutfitChat(conditions,{action='recommend',signal,productId}={}){
       if(action==='replace')return replaceLookbookItem(conditions);
+      const previousItems=selectedLookbookItems();
       if(action==='next'){
         if(rankedCombos.length>1)nextBestCombo();
-        return chatResult();
+        return {...chatResult(),outfitChanged:changedGarments(selectedLookbookItems(),previousItems)>0};
       }
       if(action==='similar'){
-        const previous=displayedAlternative;
         showSimilarCombo();
-        return {...chatResult(),similarChanged:previous!==displayedAlternative};
+        const outfitChanged=changedGarments(selectedLookbookItems(),previousItems)>0;
+        return {...chatResult(),similarChanged:outfitChanged,outfitChanged};
       }
       if(action==='shop'&&!hasPriceBounds(conditions)&&!Object.hasOwn(chatCategoryLabels,conditions.category)){
         return {error:'찾으려는 상품의 가격 범위나 품목을 알려주세요.'};
@@ -2188,7 +2235,7 @@
       syncOccasionDial?.(true,true);
       highlightNextChatResult=true;
       recalculateRankedCombos();
-      return chatResult();
+      return {...chatResult(),outfitChanged:changedGarments(selectedLookbookItems(),previousItems)>0};
     }
     window.ooootdOutfitChat={apply:applyOutfitChat,reset:clearOutfitChat,result:chatResult};
 
@@ -2514,15 +2561,16 @@
     function selectedLookbookItems(){
       return (displayedAlternative||rankedCombos[currentRankIndex])?.items||[];
     }
+    function visibleLookbookItems(){
+      const preview=isLookbookPreview();
+      return selectedLookbookItems().filter(item=>!preview||!['bottom','shoes'].includes(item.category));
+    }
     window.ooootdFavoriteData={
       hasFullLookbookAccess,
       owner:()=>chatClosetOwner,
       closet:()=>closetItems,
       catalog:()=>CATALOG_ITEMS,
-      visibleLookbookItems:()=>{
-        const preview=isLookbookPreview();
-        return selectedLookbookItems().filter(item=>!preview||!['bottom','shoes'].includes(item.category));
-      },
+      visibleLookbookItems,
       current:()=>{
         const items=selectedLookbookItems();
         if(!items?.length||items.some(item=>item.isOwned&&!chatClosetOwner))return null;
@@ -3173,7 +3221,7 @@
   </script>
   <script type="module" src="/assets/cloud.js?v=first-look"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=first-look"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=chat-context"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>
 </body>
 </html>

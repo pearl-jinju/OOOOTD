@@ -1,6 +1,6 @@
 export {CLOTHING_COLORS} from './colors.mjs';
 import {hasBaseLayerRole} from './product-tags.mjs';
-export {outfitTagDistance} from './product-tags.mjs';
+export {outfitTagDistance,withProductTags} from './product-tags.mjs';
 
 export const OCCASIONS=[
 {id:'daily',name:'일상생활',icon:'fa-mug-saucer',desc:'편안하게 입는 데일리 코디'},

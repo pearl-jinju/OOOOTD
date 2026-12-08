@@ -8,7 +8,7 @@ const origin='https://dialogue-check.test';
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png'};
 const ownAssets=new Set([
  '/assets/outfit-rules-layers.js','/assets/outfit-chat.js','/assets/outfit-chat.css',
- '/assets/chat-faq.js','/assets/favorite-approval.js','/assets/favorites.js','/assets/favorite-commands.js'
+ '/assets/chat-faq.js','/assets/favorite-approval.js','/assets/favorites.js','/assets/favorite-commands.js','/assets/chat-history.js'
 ]);
 const browser=await chromium.launch({headless:true,channel:process.env.OOOOTD_TEST_BROWSER_CHANNEL});
 const page=await browser.newPage({viewport:{width:1220,height:900},reducedMotion:'reduce'});
@@ -117,6 +117,46 @@ try{
  await ask('화면의 아이템을 하나하나 저장할래');
  await buttons.save.last().click();
  assert.ok((await page.evaluate(()=>window.favoriteTestWrites)).at(-1)>0);
+
+ await page.locator('#outfit-chat-reset').click();
+ await page.evaluate(()=>{
+  window.chatTrace={requests:[],applied:[]};
+  const engine=window.ooootdOutfitChat;
+  engine.result=()=>({
+   hasOutfit:true,conditions:'내일 · 서울 · 데이트',weather:'18°C',
+   items:[{category:'top',color:'navy',name:'시연용 상의'}],focusedCategories:['top'],
+  });
+  engine.apply=async(conditions,{action})=>{
+   window.chatTrace.applied.push({action,conditions});
+   if(action==='shop')return {products:[],productCount:0,shortage:[]};
+   return {...engine.result(),reason:'요청 조건 확인 완료'};
+  };
+  const turns=[
+   {action:'recommend',occasion:'date',day:'tomorrow',budget:75000},
+   {action:'shop',category:'shoes',budget:42000},
+   {action:'clarify',reply:'어느 품목을 조정할까요?'},
+   {action:'recommend',tone:'neutral'},
+  ];
+  window.ooootdChatRequest=async(_,body)=>{
+   window.chatTrace.requests.push(body);
+   return {intent:turns.shift(),source:'local'};
+  };
+ });
+ await ask('내일 나들이 차림 좀 봐줘');
+ await text('#outfit-chat-log','요청 조건 확인 완료');
+ await ask('신을 만한 것도 보고 싶네');
+ await text('#outfit-chat-log','조건에 맞는 상품을 현재 카탈로그에서 찾지 못했어요.');
+ await ask('느낌을 좀 바꾸고 싶어');
+ await text('#outfit-chat-log','어느 품목을 조정할까요?');
+ assert.equal(await page.locator('#outfit-chat-input').evaluate(el=>el===document.activeElement),true);
+ await ask('전체 색감이요');
+ await page.waitForFunction(()=>window.chatTrace.applied.length===3);
+ const trace=await page.evaluate(()=>window.chatTrace);
+ assert.deepEqual(trace.requests.at(-1).lookbookItems,[{category:'top',color:'navy'}]);
+ assert.deepEqual(trace.requests.at(-1).focusedCategories,['top']);
+ assert.deepEqual(trace.requests.at(-1).history.at(-1),{role:'assistant',text:'어느 품목을 조정할까요?'});
+ assert.deepEqual(trace.applied[1],{action:'shop',conditions:{category:'shoes',budget:42000}});
+ assert.deepEqual(trace.applied[2],{action:'recommend',conditions:{occasion:'date',day:'tomorrow',budget:75000,tone:'neutral'}});
  assert.deepEqual(errors,[]);
- console.log('Homepage UI checked: authored FAQ; direct chat save/cancel/repeat/removal; changed lookbook blocked; interpreted batch path approval.');
+ console.log('Homepage UI checked: authored FAQ; direct chat save/cancel/repeat/removal; changed lookbook blocked; interpreted batch path approval; clarification and isolated chat intent.');
 }finally{await browser.close()}

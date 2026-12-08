@@ -244,3 +244,52 @@ test('catalog price ranges include both endpoints and a lower bound rejects unkn
    ['저가 상품','고가 상품','가격 없는 상품'].some(name=>body.includes(name)))throw Error('catalog range differs from chat');
  })()`,c);
 });
+
+test('a general style adjustment keeps listed and pinned pieces and selects a real improvement',async()=>{
+ const c=context();
+ await vm.runInContext(`(async()=>{
+  forecastDay='today';
+  guestMode=true;
+  currentOccasion='daily';
+  currentWeather={temp:26,code:0};
+  const item=(id,category,name,color,price=18000)=>({id,category,name,color,price,gender:'men',season:'hot',occasion:'daily'});
+  const top=item(811,'top','그래픽 티셔츠','black');
+  const darkPattern=item(812,'top','검정 플로럴 셔츠','black');
+  const plain=item(813,'top','솔리드 셔츠','white');
+  const pants=item(814,'bottom','일자 면바지','navy');
+  const shoes=item(815,'shoes','네온 운동화','yellow');
+  const otherShoes=item(816,'shoes','솔리드 로퍼','beige');
+  CATALOG_ITEMS=[top,darkPattern,plain,pants,shoes,otherShoes];
+  requestedRecommendationMode=recommendationMode='catalog';
+  rankedCombos=[{items:[top,pants,shoes]}];
+  pinnedGarments.set('bottom',pants);
+  chatConditions={budget:54000,budgetScope:'outfit'};
+  const result=await applyOutfitChat({style:'understated',keepCategories:['shoes']},{action:'replace'});
+  if(result.error||result.outfitChanged!==true||result.replacement?.current!==plain.name)throw Error('wanted a genuine style improvement');
+  if(selectedLookbookItems().map(item=>item.id).join()!=='813,814,815')throw Error('kept or pinned items changed');
+  if(result.focusedCategories.join()!=='top'||result.lastReplacementCategory!=='top')throw Error('focus did not match the actual category');
+  const before=selectedLookbookItems();
+  const again=await applyOutfitChat({style:'understated',keepCategories:['shoes']},{action:'replace'});
+  if(!again.error||selectedLookbookItems()!==before)throw Error('no better candidate must not change selection');
+  const clash=await applyOutfitChat({category:'top',keepCategories:['top']},{action:'replace'});
+  if(!clash.error||selectedLookbookItems()!==before)throw Error('contradictory instruction must not change selection');
+ })()`,c);
+});
+
+test('public chat context contains visible item attributes and omits personal labels and locked cards',()=>{
+ const c=context();
+ vm.runInContext(`
+  forecastDay='today';guestMode=false;
+  document.getElementById('account-sign-out').hidden=true;
+  const item=(id,category,color)=>({id,category,color,name:'fixture '+category,isOwned:false});
+  const owned={...item(824,'outer','navy'),isOwned:true};
+  const items=[item(821,'top','white'),item(822,'bottom','beige'),item(823,'shoes','black'),owned];
+  rankedCombos=[{items,adjustedCategories:['top','shoes']}];
+  if(chatResult().items.map(x=>x.category).join()!=='top')throw Error('locked preview cards or stale owned item leaked');
+  if(chatResult().focusedCategories.join()!=='top')throw Error('locked focus leaked');
+  guestMode=true;chatClosetOwner='fixture';
+  const visible=chatResult();
+  if(visible.items.length!==4||visible.items.some(x=>Object.keys(x).sort().join()!=='category,color,isOwned'))throw Error('context exposed extra fields');
+  if(visible.focusedCategories.join()!=='top,shoes')throw Error('visible focus lost');
+ `,c);
+});

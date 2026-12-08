@@ -310,7 +310,12 @@ async function execute(patch,options={}){
    if(!request)throw Error('옷장에 연결 중이에요. 잠시 뒤 다시 시도해주세요.');
    const look=engine.result();
    const lookbook=look.hasOutfit?[look.conditions,look.weather,look.reason].filter(Boolean).join(' · '):'';
-   const result=await request('/chat/interpret',{message:options.text,context,history:options.history,lookbook,lastReplacementCategory:look.lastReplacementCategory},task.signal);
+   const result=await request('/chat/interpret',{
+    message:options.text,context,history:options.history,lookbook,
+    lookbookItems:look.items?.map(({category,color})=>({category,color})),
+    focusedCategories:look.focusedCategories,
+    lastReplacementCategory:look.lastReplacementCategory,
+   },task.signal);
    patch=result.intent;
    status.textContent=result.source==='local'?'기본 한국어 해석을 사용 중이에요.':'';
   }
@@ -318,7 +323,8 @@ async function execute(patch,options={}){
   if(!patch?.action)throw Error('질문을 해석하지 못했어요. 다시 시도해주세요.');
   if(patch.action==='help'){help();return}
   if(patch.action==='clarify'||patch.action==='respond'){
-   message(patch.reply||'어떤 상황에 입을 코디인지 알려주실래요? 예를 들면 출근, 면접, 여행처럼요.');
+   message(patch.reply||'바꾸고 싶은 품목이나 원하는 조건을 조금만 더 알려주세요.');
+   if(patch.action==='clarify'&&panel.open)input.focus({preventScroll:true});
    return;
   }
   if(patch.action==='favorite'){
@@ -346,11 +352,11 @@ async function execute(patch,options={}){
    const row=actions(message([...details,result.budgetLabel].filter(Boolean).join('\n')));
    button(row,'룩북 보기',()=>openTab('recommendTab','lookbook-day-title'));
    if(result.replacements.length===1&&result.replacement.operation==='replace'){
-    button(row,'다른 '+result.replacement.label+'으로 바꾸기',()=>execute(patch));
+    button(row,'다른 '+result.replacement.label+'으로 바꾸기',()=>execute({...patch,category:result.replacement.category||patch.category}));
    }
    return;
   }
-  const conditions=merge(patch,options.conditions??context);
+  const conditions=merge(patch,options.conditions??(patch.action==='shop'?{}:context));
   if(options.productId!==undefined){
    conditions.productId=options.productId;
    if(typeof options.productName==='string')conditions.include=options.productName;
@@ -360,11 +366,16 @@ async function execute(patch,options={}){
   const result=await engine.apply(conditions,{action,signal:task.signal,productId:conditions.productId});
   if(task.signal.aborted||!result)return;
   if(result.error){message(result.error);return}
+  if(action==='shop'){
+   renderProducts(result,conditions);
+   return;
+  }
   context=conditions;
-  if(action==='shop')renderProducts(result,conditions);
-  else if(action==='similar'&&!result.similarChanged)message('현재 조건에 맞는 다른 유사 코디가 없어요.');
-  else if(action==='next'&&!result.hasNext)message('현재 조건에 맞는 다른 코디가 없어요.');
-  else renderOutfit(result);
+  if(action==='similar'&&!result.similarChanged)message('현재 조건에 맞는 다른 유사 코디가 없어요.');
+  else if(action==='next'&&(result.outfitChanged===false||!result.hasNext))message('현재 조건에 맞는 다른 코디가 없어요.');
+  else if(action==='recommend'&&hasChanges&&result.hasOutfit&&result.outfitChanged===false){
+   message('이 조건에서 결과가 달라지지 않았어요. 기존 코디를 유지했어요.');
+  }else renderOutfit(result);
  }catch(error){
   if(!task.signal.aborted){
    if(options.text&&!input.value)input.value=options.text;

@@ -190,3 +190,54 @@ test('price search handles lower bounds, exclusive bounds, ranges, price bands a
  assert.deepEqual(interpretLocally('3만원보다 비싼 상의 검색'),{action:'shop',minBudget:30001,category:'top'});
  assert.equal(interpretLocally('7만원부터 3만원까지 상품 찾아줘').action,'clarify');
 });
+
+test('contextual fallback distinguishes a targeted edit, a keep instruction and advice',async()=>{
+ const run=createChatHandler({env:{}});
+ const lookbookItems=[{category:'top',color:'navy'},{category:'bottom',color:'grey'},{category:'shoes',color:'white'}];
+ const send=(message,context={})=>run(new Request('https://test.invalid/chat/interpret',{
+  method:'POST',body:JSON.stringify({message,lookbookItems,...context})
+ }),'/chat/interpret','synthetic',reply).then(result=>result.data.intent);
+ assert.deepEqual(await send('신발은 유지하고 바지는 좀 수수하게'),{
+  action:'replace',category:'bottom',style:'understated',keepCategories:['shoes']
+ });
+ assert.deepEqual(await send('신발은 놔두고 차림새를 조금 얌전하게'),{
+  action:'replace',style:'understated',keepCategories:['shoes']
+ });
+ assert.equal((await send('지금 신은 신발로 오래 걸어도 편할까?')).action,'respond');
+ assert.equal((await send('그거 다른 걸로',{focusedCategories:['top','bottom']})).action,'clarify');
+ assert.deepEqual(await send('그거 다른 걸로',{focusedCategories:['shoes']}),{action:'replace',category:'shoes'});
+});
+
+test('a short answer can complete a previous clarification without replaying an unrelated action',async()=>{
+ const run=createChatHandler({env:{}});
+ const request=values=>run(new Request('https://test.invalid/chat/interpret',{
+  method:'POST',body:JSON.stringify({lookbookItems:[{category:'top',color:'navy'},{category:'bottom',color:'grey'}],...values})
+ }),'/chat/interpret','synthetic',reply).then(result=>result.data.intent);
+ const earlier=await request({message:'그건 다른 걸로',focusedCategories:['top','bottom']});
+ assert.equal(earlier.action,'clarify');
+ assert.deepEqual(await request({message:'하의',history:[{role:'user',text:'그건 다른 걸로'},{role:'assistant',text:earlier.reply}]}),{
+  action:'replace',category:'bottom'
+ });
+});
+
+test('Gemini sees category/color only, a compact schema and eligible focus',async()=>{
+ const run=createChatHandler({env:{GEMINI_API_KEY:'synthetic'},fetchImpl:async(_,options)=>{
+  const sent=JSON.parse(options.body);
+  const data=JSON.parse(sent.contents[0].parts[0].text);
+  const schema=sent.generationConfig.responseJsonSchema;
+  assert.equal(schema.properties.city.enum,undefined);
+  assert.equal(schema.properties.edits.maxItems,undefined);
+  assert.deepEqual(data.items,[{category:'top',color:'navy'},{category:'shoes',color:'black'}]);
+  assert.deepEqual(data.focusedCategories,['top']);
+  const proposed={action:'replace',style:'understated',keepCategories:['shoes']};
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(proposed)}]}}]});
+ }});
+ const request=new Request('https://test.invalid/chat/interpret',{method:'POST',body:JSON.stringify({
+  message:'차림새를 차분한 쪽으로 조정해 줘',
+  lookbookItems:[{category:'top',color:'navy',name:'private-fixture',id:41},{category:'shoes',color:'black'}],
+  focusedCategories:['top','bottom','top']
+ })});
+ assert.deepEqual((await run(request,'/chat/interpret','synthetic',reply)).data,{source:'gemini',intent:{
+  action:'replace',style:'understated',keepCategories:['shoes']
+ }});
+});
