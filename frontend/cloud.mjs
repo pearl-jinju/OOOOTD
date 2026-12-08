@@ -4,9 +4,11 @@ import {connectAccount} from './account.mjs';
 import {connectWeatherLocation} from './weather-location.mjs';
 import {connectWeatherPreferences,createWeatherPreferenceRequest} from './weather-preferences.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
+import {requestForecast} from '../shared/weather-provider.mjs';
 import {connectPresentation} from './presentation-control.mjs';
 import {createPresentationTransport} from '../assets/presentation-state.js';
 import {connectClosetPhoto} from './closet-photo.mjs';
+import {interpretChatLocally} from '../backend/chat.mjs';
 const startup=await window.ooootdCatalogStartup;
 delete window.ooootdCatalogStartup;
 const config=startup?.config??await (await fetch('/cloud-config.json')).json();
@@ -37,19 +39,45 @@ async function api(path,{method='GET',body,signal}={}){
  const extraHeaders=await memberApiHeaders(auth);
  if(generation!==epoch)throw Error('사용자가 변경되어 요청을 취소했습니다.');
  const response=await fetch(config.apiUrl+path,{method,signal,headers:{...extraHeaders,Authorization:'Bearer '+session.token,...(body instanceof FormData?{}:{'Content-Type':'application/json'})},body:body instanceof FormData?body:body?JSON.stringify(body):undefined});
- const data=await response.json();
+ const data=await response.json().catch(error=>{
+  if(response.ok)throw error;
+  return null;
+ });
  if(generation!==epoch)throw Error('사용자가 변경되어 요청을 취소했습니다.');
- if(!response.ok)throw Object.assign(Error(data.error||'요청에 실패했습니다.'),{status:response.status});
+ if(!response.ok)throw Object.assign(Error(data?.error||'요청에 실패했습니다.'),{status:response.status,code:data?.code});
  return data;
 }
 const auth=config.authUrl ? createAuthClient(config.authUrl) : null;
-window.ooootdChatRequest=(path,body,signal)=>api(path,{method:'POST',body,signal});
+window.ooootdChatRequest=async (path,body,signal)=>{
+ if(path!=='/chat/interpret')return api(path,{method:'POST',body,signal});
+ signal?.throwIfAborted();
+ const generation=epoch;
+ if(session?.token){
+  const deadline=AbortSignal.timeout(16000);
+  const requestSignal=signal&&typeof AbortSignal.any==='function'?AbortSignal.any([signal,deadline]):signal??deadline;
+  try{return await api(path,{method:'POST',body,signal:requestSignal});}
+  catch(error){
+   signal?.throwIfAborted();
+   const quota=error.status===402&&error.code==='functions_free_tier_allowance_exhausted';
+   const unavailable=error instanceof TypeError||error.name==='TimeoutError'||error.status===408||error.status>=500;
+   if(generation!==epoch||(!quota&&!unavailable))throw error;
+  }
+ }
+ return interpretChatLocally(body);
+};
 window.cloudFetchWeather=async (city, days=2)=>{
  const query=new URLSearchParams({city});
  if(days!==2)query.set('days',String(days));
- const response=await fetch(config.apiUrl+'/weather?'+query,{
-  signal:AbortSignal.timeout(12000),
- });
+ const request=url=>fetch(url+'?'+query,{signal:AbortSignal.timeout(12000)});
+ let response;
+ try{
+  response=await request(config.apiUrl+'/weather');
+ }catch(error){
+  if(!(error instanceof TypeError||error?.name==='TimeoutError'))throw error;
+ }
+ if(!response||response.status===402||response.status===408||response.status>=500){
+  return requestForecast(city,fetch,days);
+ }
  if(!response.ok)throw Error('날씨 조회에 실패했습니다.');
  return response.json();
 };

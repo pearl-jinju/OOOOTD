@@ -341,6 +341,41 @@ function contextualEdit(message,look,history,hasQuestion=true){
  }
  return null;
 }
+function readChatInput(input){
+ const message=typeof input?.message==='string'?input.message.normalize('NFKC').trim():'';
+ if(!message||message.length>400)return null;
+ const context=validateChatIntent({...input.context,action:'recommend'});
+ delete context.action;
+ const history=(Array.isArray(input.history)?input.history.slice(-4):[])
+  .filter(turn=>typeof turn?.text==='string'&&['user','assistant'].includes(turn.role))
+  .map(turn=>({role:turn.role,text:turn.text.trim().slice(0,400)}));
+ const current=typeof input.lookbook==='string'?input.lookbook.trim().slice(0,300):'';
+ return {message,context,history,current,look:readLookbookContext(input)};
+}
+
+function localChatInterpretation({message,context,history,look}){
+ const forecastOffset=relativeForecastOffset(message);
+ if(forecastOffset!==undefined&&!validForecastOffset(forecastOffset)){
+  return {rangeExceeded:true,answer:()=>({intent:{action:'clarify',reply:forecastRangeReply},source:'local'})};
+ }
+ const {lastReplacementCategory}=look;
+ const local=forecastOffset===undefined?null:interpretLocally(message,lastReplacementCategory);
+ const contextual=contextualEdit(message,look,history);
+ const localForecast=local?.action==='recommend'&&!asksForAdvice(message)&&
+  (local.city||local.occasion||/추천|코디|룩/.test(message));
+ const answer=()=>({
+  intent:localForecast?local:contextualAdvice(message,look,context)||contextual||local||interpretLocally(message,lastReplacementCategory),
+  source:'local'
+ });
+ return {forecastOffset,local,contextual,localForecast,answer};
+}
+
+export function interpretChatLocally(input){
+ const parsed=readChatInput(input);
+ if(!parsed)throw Error('질문을 1~400자로 입력해주세요.');
+ return localChatInterpretation(parsed).answer();
+}
+
 const chatGuidance=[
  'OOOOTD의 한국어 스타일 상담원이다. 사용자 말을 상황, 실제 룩북과 이전 대화에 비추어 해석하고 JSON만 반환한다.',
  '새 조건만 반환한다. 현재 룩북에 대한 요청이면 새 코디를 처음부터 다시 만드는 대신 replace를 선택한다. 바꿀 품목이 분명하면 category, 품목마다 조건이 다르면 edits 배열을 쓴다. 여러 품목을 함께 바꾸라는 뜻이 분명하지 않으면 하나만 바꾼다.',
@@ -447,26 +482,13 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
    if(!bytes)return reply({error:'입력이 너무 길어요.'},413);
    let input;
    try{input=JSON.parse(bytes.toString('utf8'))}catch{}
-   const message=typeof input?.message==='string'?input.message.normalize('NFKC').trim():'';
-   if(!message||message.length>400)return reply({error:'질문을 1~400자로 입력해주세요.'},400);
-   const context=validateChatIntent({...input.context,action:'recommend'});
-   delete context.action;
-   const history=(Array.isArray(input.history)?input.history.slice(-4):[])
-    .filter(turn=>typeof turn?.text==='string'&&['user','assistant'].includes(turn.role))
-    .map(turn=>({role:turn.role,text:turn.text.trim().slice(0,400)}));
-   const current=typeof input.lookbook==='string'?input.lookbook.trim().slice(0,300):'';
-   const look=readLookbookContext(input);
+   const parsed=readChatInput(input);
+   if(!parsed)return reply({error:'질문을 1~400자로 입력해주세요.'},400);
+   const {message,context,history,current,look}=parsed;
    const {lastReplacementCategory,focusedCategories,items}=look;
-   const forecastOffset=relativeForecastOffset(message);
-   if(forecastOffset!==undefined&&!validForecastOffset(forecastOffset))return reply({intent:{action:'clarify',reply:forecastRangeReply},source:'local'});
-   const local=forecastOffset===undefined?null:interpretLocally(message,lastReplacementCategory);
-   const contextual=contextualEdit(message,look,history);
-   const localForecast=local?.action==='recommend'&&!asksForAdvice(message)&&
-    (local.city||local.occasion||/추천|코디|룩/.test(message));
-   const fallback=()=>reply({
-    intent:localForecast?local:contextualAdvice(message,look,context)||contextual||local||interpretLocally(message,lastReplacementCategory),
-    source:'local'
-   });
+   const {forecastOffset,local,contextual,localForecast,rangeExceeded,answer}=localChatInterpretation(parsed);
+   const fallback=()=>reply(answer());
+   if(rangeExceeded)return fallback();
    const providers=[];
    if(env.GEMINI_API_KEY&&now>=(providerRetryAt.get('gemini')??0))providers.push(['gemini',googleRequest]);
    if(gateways&&now>=(providerRetryAt.get('gateway')??0))providers.push(['gateway',gateways]);
