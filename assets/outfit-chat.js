@@ -7,6 +7,7 @@ import {chatHistoryScope,createChatHistoryStore} from './chat-history.js';
 const $=id=>document.getElementById(id);
 const panel=$('outfit-chat');
 const launcher=$('outfit-chat-launcher');
+const closeButton=$('outfit-chat-close');
 const log=$('outfit-chat-log');
 const form=$('outfit-chat-form');
 const input=$('outfit-chat-input');
@@ -556,28 +557,39 @@ window.addEventListener('ooootd-account-changed',syncSavedConversation);
 window.ooootdSetChatAccount=syncSavedConversation;
 syncSavedConversation();
 panel.addEventListener('toggle',()=>{
- if(!panel.open&&recording){
+ if(panel.open){
+  closeButton.focus({preventScroll:true});
+  return;
+ }
+ if(recording){
   stopRecording(true);
   recording=null;
   busy(false);
   status.textContent='';
  }
- if(!panel.open&&openingMic)revision++;
+ if(openingMic)revision++;
 });
 window.addEventListener('pagehide',()=>stopRecording(true));
 
+function closeChat(){
+ panel.open=false;
+ launcher.focus({preventScroll:true});
+}
+closeButton.addEventListener('click',closeChat);
 panel.addEventListener('keydown',event=>{
  if(event.key!=='Escape'||!panel.open)return;
  event.preventDefault();
- panel.open=false;
- launcher.focus();
+ closeChat();
 });
 const viewport=window.visualViewport;
 if(viewport){
  const placeChat=()=>{
-  const keyboard=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
+  const bottom=Math.max(0,document.documentElement.clientHeight-viewport.height-viewport.offsetTop);
+  const right=Math.max(0,document.documentElement.clientWidth-viewport.width-viewport.offsetLeft);
   panel.style.setProperty('--outfit-chat-height',viewport.height+'px');
-  panel.style.setProperty('--outfit-chat-keyboard',keyboard+'px');
+  panel.style.setProperty('--outfit-chat-width',viewport.width+'px');
+  panel.style.setProperty('--outfit-chat-viewport-bottom',bottom+'px');
+  panel.style.setProperty('--outfit-chat-viewport-right',right+'px');
  };
  viewport.addEventListener('resize',placeChat);
  viewport.addEventListener('scroll',placeChat);

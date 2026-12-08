@@ -13,7 +13,8 @@
     }).catch(() => null);
   </script>
   <script type="module" async src="/assets/site-launch.js?v=1"></script>
-  <title>OOOOTD - 날씨 & 옷장 기반 쉬운 맞춤 코디 추천</title>
+  <title>OOOOTD | 출근 전 날씨와 옷장에 맞춘 코디</title>
+  <meta name="description" content="출근 전 날씨와 일정에 맞춰 내 옷을 조합하고 부족한 품목만 공개 상품으로 추천받으세요.">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
@@ -881,9 +882,9 @@
   <link rel="stylesheet" href="/assets/lookbook-purchases.css">
   <link rel="stylesheet" href="/assets/runtime-explorer.css">
   <link rel="stylesheet" href="/assets/mascot-layout.css">
-  <link rel="stylesheet" href="/assets/outfit-chat.css?v=floating">
+  <link rel="stylesheet" href="/assets/outfit-chat.css?v=viewport">
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
-  <link rel="stylesheet" href="/assets/home-lookbook.css">
+  <link rel="stylesheet" href="/assets/home-lookbook.css?v=chat-toolbar">
   <link rel="stylesheet" href="/assets/recommendation-guide.css">
   <link rel="stylesheet" href="/assets/presentation-controls.css?v=1">
 </head>
@@ -1147,8 +1148,12 @@
         </button>
         <details class="outfit-chat" id="outfit-chat">
     <summary id="outfit-chat-launcher" aria-label="AI 코디 채팅"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span class="outfit-chat-full-label">AI 코디 채팅</span><span class="outfit-chat-short-label" aria-hidden="true">채팅</span><span class="outfit-chat-chevron" aria-hidden="true">▴</span></summary>
-    <div class="outfit-chat-body" aria-labelledby="outfit-chat-launcher">
-      <p class="outfit-chat-privacy">채팅 답변을 위해 최근 대화와 현재 룩북 요약, 음성 전사를 위해 녹음이 Google Gemini로 전송될 수 있어요.</p>
+    <div class="outfit-chat-body" role="region" aria-labelledby="outfit-chat-title">
+      <div class="outfit-chat-panel-heading">
+        <strong id="outfit-chat-title">AI 코디 채팅</strong>
+        <button id="outfit-chat-close" class="outfit-chat-close" type="button" aria-label="코디 채팅 닫기">×</button>
+      </div>
+      <p class="outfit-chat-privacy">채팅에는 최근 대화와 룩북 요약이 Google Gemini 또는 Neon AI Gateway로 전송될 수 있어요. 음성 입력의 전사는 Google Gemini를 사용합니다.</p>
       <div id="outfit-chat-log" class="outfit-chat-log" role="log" aria-label="코디 대화" tabindex="0"></div>
       <div id="outfit-chat-examples" class="outfit-chat-actions">
         <button type="button" data-prompt="내일 서울에서 면접 코디 추천해줘">내일 면접 코디</button>
@@ -1548,7 +1553,7 @@
     </footer>
   </div>
 
-  <script src="/assets/outfit-rules-layers.js?v=chat-context"></script>
+  <script src="/assets/outfit-rules-layers.js?v=occasion-weather-rules"></script>
   <script>
     /* ==========================================================
        실제 크롤링된 300종 의류 데이터베이스 (남성/여성 태깅 완료)
@@ -3275,7 +3280,7 @@
   </script>
   <script type="module" src="/assets/cloud.js?v=ready-state"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=chat-context"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=viewport"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>
 </body>
 </html>

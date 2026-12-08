@@ -60,6 +60,7 @@ body { background: var(--home-paper); }
 }
 .weather-temp { color: var(--home-ink); white-space: nowrap; }
 .weather-details { font-size: .78rem; line-height: 1.45; }
+.weather-actions { flex-wrap: wrap; }
 .weather-actions > :is(select, button) { min-height: 40px; border-color: var(--home-line); }
 
 .container > .tabs {
@@ -150,11 +151,9 @@ body { background: var(--home-paper); }
   .weather-actions > button { min-height: 44px; padding-inline: 7px; font-size: .75rem; }
   .weather-actions > button i { display: none; }
   .weather-refresh-label { display: inline; }
-  .weather-actions .outfit-chat { position: relative; inset: auto; z-index: 60; flex: 0 0 auto; }
   .weather-actions .outfit-chat > summary { min-height: 44px; padding: 5px 10px; border-radius: 8px; font-size: .78rem; box-shadow: none; }
   .outfit-chat > summary :is(i, .outfit-chat-full-label, .outfit-chat-chevron) { display: none; }
   .outfit-chat .outfit-chat-short-label { display: inline; }
-  .weather-actions .outfit-chat-body { top: calc(100% + 6px); bottom: auto; right: -1px; max-height: min(50dvh, 22rem); }
 }
 @media (max-width: 360px) {
   body { padding-inline: 8px; }

@@ -25,6 +25,8 @@ export const OCCASIONS=[
 export const CATEGORIES=['outer','top','bottom','shoes'];
 const casual=/후드|맨투맨|스웨트|조거|트레이닝|반바지|쇼츠|카고|데님|청바지|슬리퍼|샌들|스니커|운동화|플리스|후리스|hood|sweat|jogger|training|shorts|cargo|denim|jeans|slipper|sandal|sneaker|fleece/i;
 const text=item=>String(item.name||'')+' '+String(item.subcategory||'');
+const parachuteBottom=/파라[ -]?슈트|패러[ -]?슈트|파라[ -]?슈츠|패러[ -]?슈츠|\bparachute\b/i;
+const sleevelessTop=/민소매|나시|싱글렛|싱글릿|슬리브리스|캐미솔|\b(?:sleeveless|singlet|camisole|tank(?:[\s_-]*top)?)\b/i;
 const catalogAudienceOverrides = new Map([[7730672,'women']]);
 
 export function withCatalogAudience(item){
@@ -54,9 +56,10 @@ export function appropriate(item,occasion,gender=item.unisex?null:item.gender){
  const n=text(item),cat=item.category;
  if(!CATEGORIES.includes(cat)||isShirtInOuterSlot(item))return false;
  if(['work','interview','wedding','meeting'].includes(occasion)){
+  if(cat==='bottom'&&parachuteBottom.test(n))return false;
   if(casual.test(n)||/tracks?[\s_-]*suits?|트랙[\s_-]*수트|트랙.?탑|track[\s_-]*(?:top|jacket)|하프.?집업|half[\s_-]*zip|쿼터.?집업|quarter[\s_-]*zip|저지|jersey|셔켓|shacket|shirt[\s_-]*jacket/i.test(n))return false;
   if(cat==='top'){
-    if(hasBaseLayerRole(item))return false;
+    if(hasBaseLayerRole(item)||sleevelessTop.test(n))return false;
     if(/반팔|반소매|민소매|쇼트.?슬리브|하프.?슬리브|오픈.?카라|오픈.?칼라|캠프.?카라|하와이|리조트|페이즐리|플라워|꽃무늬|그래픽|프린트|타이다이|\b(?:short[ -]*sleeve|half[ -]*sleeve|sleeveless|open[ -]*collar|camp[ -]*collar|hawaiian|resort|paisley|floral|graphic|printed|tie[ -]*dye|polo|henley)\b/i.test(n))return false;
   }
   if(occasion==='interview'){
@@ -73,6 +76,7 @@ export function appropriate(item,occasion,gender=item.unisex?null:item.gender){
     return /셔츠|블라우스|\bshirts?\b|\bblouses?\b/i.test(name)&&/무지|솔리드|베이직|드레스|옥스포드|포플린|브로드|긴팔|긴소매|롱.?슬리브|클래식|수피마|basic|solid|plain|dress|oxford|poplin|broadcloth|long[\s_-]*sleeve|classic/i.test(name);
    }
    if(cat==='bottom'){
+    if(/(?:스커트|치마)\s*레이어드|레이어드\s*(?:스커트|치마)|\b(?:skirt[\s_-]*layered|layered[\s_-]*skirt|skirt[\s_-]*over[\s_-]*pants)\b/i.test(name))return false;
     if(!['black','navy','grey'].includes(item.color)||/부츠.?컷|플레어|벨보텀|boot[\s_-]*cut|flare|bell[\s_-]*bottom|밴딩|와이드|벌룬|플리츠.?와이드|조거|스웨트|트레이닝|오버|banding|wide|balloon|jogger|sweat|training|oversiz/i.test(name))return false;
     if(gender==='men'&&/스커트|skirt/i.test(name))return false;
     return /슬랙스|트라우저|정장|슈트.?팬츠|수트.?팬츠|펜슬.?스커트|\bslacks?\b|\btrousers?\b|suit[\s_-]*pants|pencil[\s_-]*skirt/i.test(name);
@@ -177,7 +181,6 @@ const jacketDressCodes=['interview','meeting','wedding'];
 const wetRunningCodes=new Set([51,53,55,61,63,80,81]);
 const indoorRunningCodes=new Set([56,57,65,66,67,71,73,75,77,82,85,86,95,96,99]);
 const runningSport=/러닝|런닝|마라톤|트레이닝|기능성|흡습|속건|드라이[\s_-]*(?:핏|쿨)|쿨링|스포츠|\b(?:running|marathon|training|athletic|performance|quick[\s_-]*dry|dri[\s_-]*fit|dry[\s_-]*fit|moisture[\s_-]*wicking)\b/i;
-const runningSleeveless=/민소매|나시|싱글렛|싱글릿|슬리브리스|\b(?:sleeveless|singlet|tank(?:[\s_-]*top)?)\b/i;
 const runningLongSleeve=/긴팔|긴소매|롱[\s_-]*슬리브(?!리스)|\b(?:long[\s_-]*sleeves?|l[\s_-]*\/\s*s)\b/i;
 const runningShortBottom=/반바지|쇼츠|(?:숏|쇼트|하프)[\s_-]*(?:팬츠|레깅스|타이츠)|[345]\s*부|\b(?:shorts|short[\s_-]*(?:leggings?|tights?))\b/i;
 const absorbentRunningClothing=/면\s*100|100\s*%\s*(?:면|cotton)|순면|코튼|데님|청바지|코듀로이|스웨트|맨투맨|\b(?:cotton|denim|corduroy|sweatshirt)\b/i;
@@ -220,7 +223,7 @@ function suitableRunningItem(item,weather){
  const title=text(item);
  if(item.category==='top'){
   if(hasBaseLayerRole(item))return false;
-  if(runningSleeveless.test(title))return !wet&&weather.temp>=22&&runningSport.test(title);
+  if(sleevelessTop.test(title))return !wet&&weather.temp>=22&&runningSport.test(title);
   if(wet&&(!runningSport.test(title)||absorbentRunningClothing.test(title)||/폴로|피케|카라[\s_-]*티|\b(?:polo|piqu[eé])\b/i.test(title)))return false;
   return weather.temp>10||runningLongSleeve.test(title);
  }
@@ -248,6 +251,7 @@ export function outerwearPolicy(weather,occasion){
 
 export function suitableWeatherItem(item,weather,occasion){
  if(occasion==='running'&&!suitableRunningItem(item,weather))return false;
+ if(item.category==='top'&&weather.temp<20&&everydayLayers.includes(occasion)&&sleevelessTop.test(item.name))return false;
  if(weather.temp<(item.category==='outer'?17:24)||item.category==='shoes')return true;
  const name=String(item.name||'');
  const heavy=/한겨울|헤비다운|롱패딩|패딩|구스다운|덕다운|무스탕|양털|플리스|후리스|기모(?![\/]|\s*(?:선택|유무))|(?:^|[\s_-])(?:puffer|parka|shearling|fleece|heavyweight)(?:$|[\s_-])/i;

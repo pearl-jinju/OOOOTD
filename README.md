@@ -91,7 +91,7 @@ Schema: `db/001_initial.sql`. Infrastructure: `neon.ts`. Project and branch IDs:
 - `GET /weather?city=Seoul`은 인증 없이 관측값과 일별 예보를 반환합니다. 화면에서 오늘 또는 내일 값을 선택합니다. 조회 실패 시 임시 15°C를 명시합니다.
 - `GET /closet`의 의상은 기존 Bearer 세션의 소유자로 제한됩니다. 추천과 유사 코디는 홈페이지의 기존 룩북 엔진에서 실행합니다. 채팅의 **내 옷만** 모드는 부족한 부위를 상품으로 채우지 않습니다.
 - `GET /catalog`는 공개 상품 및 마지막 수집 정보를 반환합니다. 구매 안내는 여기서 조회한 상품만 표시하며, 판매처 링크는 무신사 상품 상세 주소로 제한합니다. 표시 가격은 기록 시점 기준이며 상품 카드를 눌러 해당 상품을 포함한 코디를 다시 계산할 수 있습니다.
-- `POST /chat/interpret`는 기존 Bearer 세션과 JSON `{message,context,history,lookbook}`를 받아 검증된 `{intent,source}`를 반환합니다. 메시지는 400자까지 받습니다. Gemini로 메시지, 검증한 조건, 최근 대화 최대 4개와 룩북 요약을 보냅니다. Gemini는 스타일 질문에 답하고, 모호한 요청에 추가 조건을 물을 수 있습니다. 키 누락, 모델 응답 오류 또는 한도 초과 시 기본 한국어 규칙을 사용합니다.
+- `POST /chat/interpret`는 기존 Bearer 세션과 JSON `{message,context,history,lookbook}`를 받아 검증된 `{intent,source}`를 반환합니다. 메시지는 400자까지 받습니다. 메시지, 검증한 조건, 최근 대화 최대 4개와 룩북 요약만 전송합니다. Google Gemini에 연결할 수 없으면 Neon AI Gateway에서 사용 가능한 대체 모델을 확인합니다. 활성 모델로 답할 수 없으면 현재 룩북에 근거한 기본 한국어 해석을 사용합니다.
 - `POST /chat/transcribe`는 같은 세션과 `multipart/form-data`의 `audio` 파일을 받아 `{text}`를 반환합니다. 브라우저에서 최대 20초, 서버에서 파일당 2 MiB로 제한합니다. Google Gemini는 한국어 전사에 사용되며, 전사 결과는 입력창에서 수정한 뒤 직접 보내야 합니다.
 - OOOOTD 서버는 채팅 원문과 녹음을 DB, 디스크 또는 로그에 남기지 않습니다. 공급자가 처리하는 데이터는 각 서비스의 정책을 따릅니다. 요청 제한은 현재 API 인스턴스 내 분당 텍스트 12회·음성 5회(세션별), 텍스트 60회·음성 18회(전체)입니다.
 
@@ -103,8 +103,9 @@ Render는 정적 화면을 호스팅하고 채팅 API는 기존 **Neon Functions
 | --- | --- |
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey)에서 만든 Gemini API 키. 텍스트 해석과 음성 전사에 함께 사용 |
 | `GEMINI_MODEL` | 선택 사항. 기본값은 `gemini-3.1-flash-lite`. 바꿀 때는 오디오 입력과 구조화 출력을 모두 지원하는 모델 지정 |
+| `OOOOTD_GATEWAY_CHAT_MODEL` | 대체 텍스트 모델을 지정하는 선택 설정. Gateway가 사용 가능하다고 보고한 모델만 선택하며, 기본 후보는 `gpt-5-mini` |
 
-개발·운영 브랜치별 키를 각각 발급합니다. 기존 DB 설정과 함께 해당 브랜치의 Git 제외 환경 파일에만 값을 넣고 `neon deploy --env .env.local`로 배포합니다. 사용 중인 브랜치를 확인한 뒤 배포하며, Render 프런트엔드에는 키를 등록하지 않습니다. 키가 없으면 텍스트에 기본 한국어 규칙을 사용하며, 음성 전사는 준비 중으로 표시됩니다. HTTPS 또는 localhost에서 마이크를 사용할 수 있습니다.
+개발·운영 브랜치별 키를 각각 발급합니다. 기존 DB 설정과 함께 해당 브랜치의 Git 제외 환경 파일에만 값을 넣고 `neon deploy --env .env.local`로 배포합니다. 사용 중인 브랜치를 확인한 뒤 배포하며, Render 프런트엔드에는 키를 등록하지 않습니다. Google 키가 없으면 텍스트는 Gateway 또는 기본 한국어 해석을 사용할 수 있으며, 음성 전사는 준비 중으로 표시됩니다. HTTPS 또는 localhost에서 마이크를 사용할 수 있습니다.
 
 `npm test`로 의도 검증, 제공자 장애 시 대체 동작, 음성 파일 처리와 기존 룩북 회귀 테스트를 실행합니다. 개발 브랜치에서는 아래 항목을 확인합니다.
 

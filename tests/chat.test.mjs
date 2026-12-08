@@ -214,6 +214,53 @@ test('contextual fallback distinguishes a targeted edit, a keep instruction and 
  assert.deepEqual(await send('그거 다른 걸로',{focusedCategories:['shoes']}),{action:'replace',category:'shoes'});
 });
 
+test('local advice describes only known lookbook details and does not change the outfit',async()=>{
+ const run=createChatHandler({env:{}});
+ const request=(message,options={})=>new Request('https://test.invalid/chat/interpret',{
+  method:'POST',body:JSON.stringify({message,context:{occasion:'interview'},lookbookItems:[
+   {category:'top',color:'navy',name:'private-fixture'},{category:'shoes',color:'black'}
+  ],...options})
+ });
+ const ask=async(message,options)=>run(request(message,options),'/chat/interpret','synthetic',reply).then(result=>result.data);
+ const why=await ask('왜 이걸 골랐어?');
+ assert.equal(why.source,'local');
+ assert.equal(why.intent.action,'respond');
+ assert.match(why.intent.reply,/면접.*상의 네이비.*신발 검정/);
+ assert.doesNotMatch(why.intent.reply,/private-fixture/);
+ const rain=await ask('비 오는데 지금 신발 괜찮을까?');
+ assert.equal(rain.intent.action,'respond');
+ assert.match(rain.intent.reply,/방수.*확인할 수 없어요/);
+ const walking=await ask('지금 신발로 오래 걸어도 편할까?');
+ assert.match(walking.intent.reply,/발볼.*쿠션/);
+ assert.match((await ask('면접 치고 너무 튀는 건 아닐까?')).intent.reply,/무늬와 장식/);
+ assert.equal((await ask('왜 그걸 추천했어?',{lookbookItems:[]})).intent.action,'clarify');
+});
+
+test('Gemini authorization and unavailable gateway keep contextual advice and suppress repeat calls',async()=>{
+ const calls=[];
+ const run=createChatHandler({
+  clock:()=>150000,
+  env:{GEMINI_API_KEY:'fixture',NEON_AI_GATEWAY_TOKEN:'fixture',NEON_AI_GATEWAY_BASE_URL:'https://gateway.test'},
+  fetchImpl:async url=>{
+   calls.push(url);
+   if(url.includes('googleapis.com'))return new Response('provider body', {status:401});
+   assert.equal(url,'https://gateway.test/v1/models');
+   return new Response('provider body',{status:503});
+  }
+ });
+ for(let n=0;n<2;n++){
+  const request=new Request('https://test.invalid/chat/interpret',{
+   method:'POST',body:JSON.stringify({message:'비 오는데 이 신발 괜찮을까?',lookbookItems:[{category:'shoes',color:'grey'}]})
+  });
+  const result=await run(request,'/chat/interpret','synthetic',reply);
+  assert.equal(result.status,200);
+  assert.equal(result.data.source,'local');
+  assert.equal(result.data.intent.action,'respond');
+  assert.match(result.data.intent.reply,/접지력/);
+ }
+ assert.equal(calls.length,2);
+});
+
 test('a short answer can complete a previous clarification without replaying an unrelated action',async()=>{
  const run=createChatHandler({env:{}});
  const request=values=>run(new Request('https://test.invalid/chat/interpret',{
@@ -246,4 +293,38 @@ test('Gemini sees category/color only, a compact schema and eligible focus',asyn
  assert.deepEqual((await run(request,'/chat/interpret','synthetic',reply)).data,{source:'gemini',intent:{
   action:'replace',style:'understated',keepCategories:['shoes']
  }});
+});
+
+
+test('keeps healthy direct Gemini first and validates the explicitly configured gateway model on failover',async()=>{
+ const calls=[];
+ let directStatus=200;
+ const run=createChatHandler({
+  env:{GEMINI_API_KEY:'test',NEON_AI_GATEWAY_TOKEN:'test',NEON_AI_GATEWAY_BASE_URL:'https://gateway.test',OOOOTD_GATEWAY_CHAT_MODEL:'qwen3-next-80b-a3b-instruct'},
+  fetchImpl:async(url,options)=>{
+   calls.push(url);
+   if(url.includes('googleapis.com')){
+    if(directStatus===401)return new Response(null,{status:401});
+    return Response.json({candidates:[{content:{parts:[{text:'{"action":"recommend","occasion":"interview"}'}]}}]});
+   }
+   if(url.endsWith('/v1/models'))return Response.json({data:[
+    {id:'gpt-5-mini',enabled:true},
+    {id:'gemini-3-1-flash-lite',enabled:true},
+    {id:'qwen3-next-80b-a3b-instruct',enabled:true}
+   ]});
+   assert.equal(url,'https://gateway.test/v1/chat/completions');
+   assert.equal(JSON.parse(options.body).model,'qwen3-next-80b-a3b-instruct');
+   return Response.json({choices:[{message:{content:[
+    {type:'reasoning',summary:['private reason']},
+    {type:'text',text:'{"action":"recommend",'},
+    {type:'text',text:'"occasion":"interview","id":7,"include":"https://unsafe.invalid"}'}
+   ]}}]});
+  }
+ });
+ const ask=()=>run(interpret('면접 코디'),'/chat/interpret','synthetic',reply);
+ assert.equal((await ask()).data.source,'gemini');
+ assert.equal(calls.length,1);
+ directStatus=401;
+ assert.deepEqual((await ask()).data,{source:'gateway',intent:{action:'recommend',occasion:'interview'}});
+ assert.equal(calls.length,4);
 });

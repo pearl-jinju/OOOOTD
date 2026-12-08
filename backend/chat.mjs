@@ -1,4 +1,4 @@
-import {createGatewayChatRequest} from './chat-gateway.mjs';
+import {createGatewayChatRequest,gatewayCatalogReason} from './chat-gateway.mjs';
 import {CLOTHING_COLORS} from '../shared/colors.mjs';
 import {OCCASIONS} from '../shared/outfits.mjs';
 
@@ -215,7 +215,9 @@ const styleOf=message=>quietStyle.test(message)||visualAttention.test(message)&&
  /편안|편하|편한|움직이기\s*(?:좋|편)|오래\s*(?:걸|서)|발이\s*덜|발\s*안\s*아/.test(message)?'comfortable':
  /격식|정장|단정|격을\s*갖/.test(message)?'formal':undefined;
 const keepClause=/(?:(?:그대로|그냥)\s*(?:(?:두|놔두|유지하)\s*)?(?:고|되|면서)|(?:유지하|놔두|남겨두)\s*(?:고|되|면서)|유지한\s*채|(?:바꾸지|건드리지)\s*말고)/;
-const advisoryQuestion=/(?:어울릴까|어울려\s*[?？]|괜찮을까|편할까|어때|왜\s|이유가|좋을까|실례일까|가능할까)/;
+const adviceQuestion=/(?:어울릴까|어울려\s*[?？]|괜찮을까|편할까|어때|왜\s|이유가|좋을까|실례일까|가능할까|문제\s*없을까|무리\s*없을까|(?:건|진)\s*아닐까)/;
+const asksForAdvice=message=>adviceQuestion.test(message)&&!/골라|추천해|바꿔|교체해|빼\s*줘/.test(message);
+const categoryLabels={outer:'겉옷',top:'상의',bottom:'하의',shoes:'신발'};
 const followUp=/^(?:그\s*(?:건|거|걸|옷|것)|저\s*(?:건|거|걸)|방금|아까|나머지|다른\s*걸로)/;
 function readLookbookContext(input){
  const items=[];
@@ -231,8 +233,33 @@ function readLookbookContext(input){
  return {items,focusedCategories,lastReplacementCategory};
 }
 
+function contextualAdvice(message,look,conditions){
+ if(!asksForAdvice(message))return null;
+ const respond=reply=>({action:'respond',reply});
+ const occasion=OCCASIONS.find(({id})=>id===conditions.occasion)?.name;
+ const itemDescription=look.items
+  .filter(({color})=>color)
+  .map(({category,color})=>categoryLabels[category]+' '+CLOTHING_COLORS[color][0])
+  .join(', ');
+ if(/왜\s|이유/.test(message)){
+  if(!itemDescription)return clarify('어떤 코디나 품목의 추천 이유가 궁금하세요?');
+  const basis=occasion?'현재 설정한 용도는 '+occasion+'이고, ':'현재 ';
+  return respond(basis+'룩북의 색 조합은 '+itemDescription+'입니다. 어느 품목이 궁금한지 알려주시면 그 부분을 중심으로 볼게요.');
+ }
+ if(/비\s*(?:오|가|에\s*젖)|젖|방수|미끄/.test(message))
+  return respond('빗길이라면 밑창의 접지력과 겉옷·신발의 방수 표시를 확인하세요. 지금 룩북에서는 방수와 접지 성능을 확인할 수 없어요.');
+ if(/오래\s*(?:걷|걸|서)|발이?\s*아|착용감|편할까/.test(message)&&
+    (/신발|걷|걸|발/.test(message)||categoryMentions(message).includes('shoes')))
+  return respond('오래 걸어야 한다면 발볼이 맞고 쿠션이 있는 신발을 고르세요. 지금 신발의 착용감은 사진과 색만으로 알기 어려워요.');
+ if(/면접|격식|실례|너무\s*튀|건\s*아닐까/.test(message)&&
+    (/면접|격식|실례/.test(message)||['interview','meeting','work','wedding'].includes(conditions.occasion)))
+  return respond('격식이 필요한 자리라면 무늬와 장식이 적은 아이템을 고르면 무난해요. '+(itemDescription?'현재 색 조합은 '+itemDescription+'입니다.':'어떤 자리에 입고 갈 예정인가요?'));
+ if(occasion&&itemDescription)return respond(occasion+' 용도로 고른 룩북의 색 조합은 '+itemDescription+'입니다. 가장 고민되는 품목이나 기준이 무엇인가요?');
+ return clarify('어떤 자리에서 입을지, 또는 어느 품목이 고민되는지 알려 주세요.');
+}
+
 function contextualEdit(message,look,history,hasQuestion=true){
- if(advisoryQuestion.test(message)&&!/골라|추천해|바꿔|교체해|빼\s*줘/.test(message))return {action:'respond',reply:'어떤 자리나 어떤 품목이 걱정되는지 알려 주시면 지금 코디를 기준으로 같이 볼게요.'};
+ if(asksForAdvice(message))return null;
  if(!look.items.length)return null;
  const split=keepClause.exec(message)||/(?:두고\s*싶|그대로\s*갈|바꾸고\s*싶지\s*않)[^.!?。]{0,12}[.!?。]\s*/.exec(message);
  const held=split?message.slice(0,split.index):'';
@@ -255,7 +282,7 @@ function contextualEdit(message,look,history,hasQuestion=true){
     (edit.trim().length<=18||local.action==='clarify')){
   const original=history.at(-2);
   if(original?.role==='user'){
-   const label={outer:'겉옷',top:'상의',bottom:'하의',shoes:'신발'}[mentioned[0]];
+   const label=categoryLabels[mentioned[0]];
    const resumed=contextualEdit(label+' '+original.text,look,[],false);
    if(resumed?.action==='replace'&&(!resumed.category||resumed.category===mentioned[0]))return {...resumed,category:mentioned[0]};
    const requested=interpretLocally(original.text,mentioned[0]);
@@ -352,6 +379,12 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
  }
  async function structuredResponse(response){
   const data=await response.json();
+  if(Array.isArray(data.choices)){
+   const content=data.choices[0]?.message?.content;
+   const text=typeof content==='string'?content:
+    Array.isArray(content)?content.filter(part=>part?.type==='text'&&typeof part.text==='string').map(part=>part.text).join(''):'';
+   return JSON.parse(text);
+  }
   return JSON.parse(data.candidates?.[0]?.content?.parts?.find(part=>!part.thought&&part.text)?.text);
  }
  return async (request,path,userId,reply)=>{
@@ -401,7 +434,7 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
    const look=readLookbookContext(input);
    const {lastReplacementCategory,focusedCategories,items}=look;
    const contextual=contextualEdit(message,look,history);
-   const fallback=()=>reply({intent:contextual||interpretLocally(message,lastReplacementCategory),source:'local'});
+   const fallback=()=>reply({intent:contextualAdvice(message,look,context)||contextual||interpretLocally(message,lastReplacementCategory),source:'local'});
    const providers=[];
    if(env.GEMINI_API_KEY&&now>=(providerRetryAt.get('gemini')??0))providers.push(['gemini',googleRequest]);
    if(gateways&&now>=(providerRetryAt.get('gateway')??0))providers.push(['gateway',gateways]);
@@ -422,7 +455,9 @@ export function createChatHandler({env=process.env,fetchImpl=fetch,clock=Date.no
       const status=response?.status;
       if(status===401||status===403)providerRetryAt.set(provider,now+300000);
       if(status===429)providerRetryAt.set(provider,now+60000);
-      noteProviderIssue(provider,'http',status);
+      if(status===503)providerRetryAt.set(provider,now+15000);
+      void response?.body?.cancel().catch(()=>{});
+      noteProviderIssue(provider,response?.[gatewayCatalogReason]??'http',status);
       continue;
      }
      const candidate=validateChatIntent(await structuredResponse(response).catch(()=>null));

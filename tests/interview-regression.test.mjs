@@ -56,3 +56,27 @@ test('garment roles exclude base layers even if the title says long sleeve shirt
  }
  assert.equal(appropriate({name:'스판 긴팔 드레스 셔츠',category:'top',color:'white'},'interview'),true);
 });
+
+test('parachute and cargo pants cannot pass as formal suit trousers',()=>{
+ const items=[
+  {name:'우먼즈 브라이트 나일론 파라슈트 팬츠 [다크 그레이]'},
+  {name:'패러슈트 슬랙스',subcategory:'수트 팬츠'},
+  {name:'Parachute Trousers'},
+  {name:'Cargo Suit Trousers'},
+ ];
+ for(const data of items){
+  const item={category:'bottom',gender:'women',color:'grey',occasion:'interview',occasions:['interview'],...data};
+  for(const occasion of ['work','interview','wedding','meeting'])assert.equal(appropriate(item,occasion),false,item.name);
+  assert.equal(appropriate(item,'daily'),true,item.name);
+ }
+ assert.equal(appropriate({name:'솔리드 울 슈트 팬츠',category:'bottom',gender:'women',color:'grey'},'interview'),true);
+});
+
+test('interview retains standard pencil skirts and slacks but rejects skirt-over-pants styles',()=>{
+ const item={category:'bottom',gender:'women',color:'grey',occasion:'interview',occasions:['interview']};
+ for(const name of ['우먼즈 플리츠 스커트 레이어드 슬랙스 [미디엄 그레이]','Layered Skirt Slacks','Skirt-over-Pants Slacks']){
+  assert.equal(appropriate({...item,name},'interview'),false,name);
+  assert.equal(appropriate({...item,name},'daily'),true,name);
+ }
+ for(const name of ['울 펜슬 스커트 [그레이]','솔리드 스트레이트 슬랙스'])assert.equal(appropriate({...item,name},'interview'),true,name);
+});
