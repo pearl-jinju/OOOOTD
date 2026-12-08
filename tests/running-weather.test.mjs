@@ -45,7 +45,7 @@ test('an 8°C rainy run uses a long-sleeve athletic top, long bottoms and a wate
  assert.equal(eligible(item('top','러닝 기능성 반소매 티셔츠'),coldRain),false);
  assert.equal(eligible(item('top','면 100% 러닝 긴소매 티셔츠'),coldRain),false);
  assert.equal(eligible(item('bottom','트레이닝 레깅스'),coldRain),true);
- for(const name of ['러닝 쇼츠','아디제로 NYC 러닝 쇼트 레깅스','트레이닝 5부 레깅스','Mountain Cheerleader Fleece Pants 트레이닝']){
+ for(const name of ['러닝 쇼츠','아디제로 NYC 러닝 쇼트 레깅스','트레이닝 5부 레깅스','Mountain Cheerleader Fleece Pants 트레이닝','Soft Relaxed Knit Jogger Pants']){
   assert.equal(eligible(item('bottom',name),coldRain),false,name);
  }
  assert.equal(eligible(item('outer','경량 러닝 방수 바람막이 재킷'),coldRain),true);

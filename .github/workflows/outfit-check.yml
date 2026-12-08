@@ -21,3 +21,4 @@ jobs:
       - run: node ./node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run test:outfits
       - run: node tests/closet-photo-browser.mjs
+      - run: node tests/first-look-browser.mjs

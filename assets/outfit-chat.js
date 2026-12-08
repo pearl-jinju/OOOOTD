@@ -382,7 +382,12 @@ async function execute(patch,options={}){
 form.addEventListener('submit',event=>{
  event.preventDefault();
  const text=input.value.trim();
- if(!text||controller||recording||openingMic)return;
+ if(controller||recording||openingMic)return;
+ if(!text||text.length>input.maxLength){
+  status.textContent=!text?'코디 조건을 입력하거나 예시 질문을 눌러 주세요.':'코디 조건은 400자 이내로 입력해 주세요.';
+  input.focus();
+  return;
+}
  const history=dialogue.slice(-4);
  dialogue=[...dialogue,{role:'user',text}].slice(-6);
  message(text,'나');

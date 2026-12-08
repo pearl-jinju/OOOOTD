@@ -226,7 +226,9 @@ function suitableRunningItem(item,weather){
  }
  if(item.category==='bottom'){
   if(weather.temp<=10&&runningShortBottom.test(title))return false;
-  return !wet||!absorbentRunningClothing.test(title)&&!/카고|플리스|후리스|\b(?:cargo|fleece)\b/i.test(title);
+  if(!wet)return true;
+  if(absorbentRunningClothing.test(title)||/카고|플리스|후리스|\b(?:cargo|fleece)\b/i.test(title))return false;
+  return !/니트|\bknit\b/i.test(title)||runningSport.test(String(item.name||''));
  }
  if(item.category==='outer')return !bulkyRunningLayer.test(title)&&(!wet||runningShellHasRainProtection(item));
  return true;

@@ -62,12 +62,12 @@ const weatherPreferences = auth ? connectWeatherPreferences({
    window.cancelAutomaticLocation?.();
    if (citySelect.value !== city) {
     citySelect.value = city;
-    window.changeCity(city);
+    window.changeCity(city,{keepDemo:true});
    }
   }
   if (day && daySelect.value !== day) {
    daySelect.value = day;
-   window.changeForecastDay(day);
+   window.changeForecastDay(day,{keepDemo:true});
   }
  },
  showStatus(message) {
@@ -78,7 +78,7 @@ const weatherPreferences = auth ? connectWeatherPreferences({
 window.cancelAutomaticLocation=connectWeatherLocation({
  select:citySelect,button:$('weather-use-location'),status:$('weather-location-status'),
  onCity(city,{explicit}) {
-  window.changeCity(city);
+  window.changeCity(city,{keepDemo:!explicit});
   if (explicit) weatherPreferences?.saveCity(city);
   else weatherPreferences?.rememberGuestCity(city);
  },
@@ -182,6 +182,7 @@ function loadCatalog(){
  })();
  return pendingCatalog;
 }
+window.cloudReloadCatalog=loadCatalog;
 $('catalog-retry').onclick=loadCatalog;
 const schedule=config.catalogSchedule;
 if(schedule?.label)$('catalog-freshness').textContent=[schedule.label,schedule.checkedOn&&'운영 설정 '+schedule.checkedOn+' 확인'].filter(Boolean).join(' · ');

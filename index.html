@@ -716,6 +716,26 @@
     .private-panel{background:white;border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px}
     .catalog-search-form { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .container > .home-heading { padding-block-start: 46px; }
+    .first-look { display:grid; gap:5px 20px; grid-template-columns:minmax(0,1fr) auto; align-items:center; margin:0 0 15px; padding:13px 16px; background:#f7f5fd; border:1px solid #ded8f0; border-radius:15px; color:#211a36; }
+    .first-look-title { margin:0; font-weight:780; font-size:1rem; }
+    .first-look-source { margin:3px 0 0; color:#504664; font-size:.79rem; line-height:1.45; }
+    .first-look-actions { display:flex; gap:7px; flex-wrap:wrap; }
+    .first-look-actions button, .lookbook-demo button { border:1px solid #c9bfdc; background:#fff; color:#302051; padding:8px 12px; border-radius:9px; min-height:42px; font:inherit; font-size:.86rem; font-weight:700; cursor:pointer; }
+    .first-look-actions .first-look-primary { border-color:#503499; background:#503499; color:#fff; }
+    .first-look-actions button[aria-pressed="true"] { outline:2px solid #846fc4; outline-offset:2px; }
+    .first-look-actions button:focus-visible,.lookbook-demo button:focus-visible { outline:2px solid #5e42a8; outline-offset:2px; }
+    #first-look-status { grid-column:1/-1; color:#463363; font-size:.85rem; margin:2px 0 0; }
+    #first-look-status:empty { display:none; }
+    #first-look-retry { justify-self:start; }
+    .lookbook-demo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin:0 0 9px; color:#412865; }
+    .lookbook-demo p { margin:0; font-size:.82rem; font-weight:700; }
+    .lookbook-demo button { min-height:38px; padding:4px 8px; }
+    .lookbook-demo[hidden] { display:none; }
+    #lookbook-day-title { scroll-margin-top:24px; }
+    @media(max-width:570px) {
+      .first-look { grid-template-columns:minmax(0,1fr); padding:10px 12px; gap:7px; }
+      .first-look-actions button { flex:1; white-space:normal; }
+    }
     .home-account { margin-inline: -116px; text-align: right; }
     .home-account-nav {
       position: absolute;
@@ -889,6 +909,19 @@
         </figure>
     </header>
 
+
+    <section class="first-look" aria-label="로그인 없이 코디 예시 체험">
+      <div>
+        <p class="first-look-title">로그인 없이 룩북 미리 보기</p>
+        <p class="first-look-source">공개 상품으로 코디를 만들어요. 예시에서는 날씨만 정해 두었어요.</p>
+      </div>
+      <div class="first-look-actions">
+        <button class="first-look-primary" type="button" data-look-demo="daily" aria-pressed="false">일상 코디 보기</button>
+        <button type="button" data-look-demo="interview" aria-pressed="false">단정한 코디 보기</button>
+      </div>
+      <p id="first-look-status" role="status"></p>
+      <button type="button" class="btn-icon" id="first-look-retry" hidden>상품 다시 불러오기</button>
+    </section>
 
     <dialog id="presentation-controls" class="presentation-controls" aria-labelledby="presentation-title">
       <header class="presentation-header"><h2 id="presentation-title">발표 리모컨</h2><form method="dialog"><button type="submit" class="admin-button">닫기</button></form></header>
@@ -1184,7 +1217,7 @@
         <div class="recommendation-start-actions">
           <button class="btn-icon" type="button" id="start-catalog-look">추천 룩북 먼저 보기</button>
           <button class="btn-icon" type="button" id="start-closet-photo">내 옷 첫 장 등록</button>
-          <a href="#catalogTab" id="start-catalog-retry" hidden>상품 다시 불러오기</a>
+          <button class="btn-icon" type="button" id="start-catalog-retry" hidden>상품 다시 불러오기</button>
         </div>
       </section>
       <div id="capture-outfit-container">
@@ -1238,6 +1271,7 @@
                 <button class="btn-icon favorite-lookbook-items" id="favorite-lookbook-items" type="button" data-html2canvas-ignore="true" disabled>룩북 전체 찜</button>
               </span>
             </div>
+            <div class="lookbook-demo" id="lookbook-demo" hidden><p id="lookbook-demo-source"></p><button type="button" id="lookbook-demo-live">실제 날씨 보기</button></div>
             <p id="lookbook-context" class="lookbook-context" aria-live="polite"></p>
             <div class="lookbook-conditions" id="lookbook-conditions" role="group" aria-label="적용한 채팅 조건" hidden></div>
             <div class="ai-tryon-board lookbook-board-purchases">
@@ -1283,7 +1317,7 @@
 
             <p class="outfit-pin-status" id="outfit-pin-status" role="status"></p>
             <p id="lookbook-reason" aria-live="polite"></p>
-            <p class="lookbook-purchase-total" id="purchase-summary" hidden><strong id="purchase-total"></strong> ? <span id="purchase-price-status" role="status"></span> ? 배송비·쿠폰 제외</p>
+            <p class="lookbook-purchase-total" id="purchase-summary" hidden><strong id="purchase-total"></strong> · <span id="purchase-price-status" role="status"></span> · 배송비·쿠폰 제외</p>
           </div>
           </div>
         </div>
@@ -1506,7 +1540,7 @@
     </footer>
   </div>
 
-  <script src="/assets/outfit-rules-layers.js?v=rain-running-bottoms"></script>
+  <script src="/assets/outfit-rules-layers.js?v=first-look"></script>
   <script>
     /* ==========================================================
        실제 크롤링된 300종 의류 데이터베이스 (남성/여성 태깅 완료)
@@ -1541,7 +1575,13 @@
     let guestMode = false;
     try { guestMode = sessionStorage.getItem(GUEST_MODE_KEY) === '1'; } catch {}
     let weatherRequestId = 0;
+    let activeOutfitDemo=null;
+    const outfitDemos={
+      daily:{label:'일상 코디',weather:{temp:18,code:0,wind:2}},
+      interview:{label:'단정한 코디',weather:{temp:18,code:0,wind:2}},
+    };
     let currentWeather = { temp: 15, code: 0, isDay: 1, isFallback: true };
+    let liveOutfitWeather=currentWeather;
     let closetItems = [];
     let currentFilter = 'all';
     let currentCatalogFilter = 'all';
@@ -1706,8 +1746,9 @@
       publicCatalogState=state;
       renderPublicCatalog();
       updateRecommendationStart();
+      window.dispatchEvent?.(new Event('ooootd-catalog-state'));
     };
-    window.applyPublicCatalog = items => { publicCatalogLoaded=true; publicCatalogState='ready'; CATALOG_ITEMS = items.map(OOOOTD_RULES.withCatalogAudience); renderPublicCatalog(); updateRecommendationStart(); if(recommendationMode !== 'owned')recalculateRankedCombos(); };
+    window.applyPublicCatalog = items => { publicCatalogLoaded=true; publicCatalogState='ready'; CATALOG_ITEMS = items.map(OOOOTD_RULES.withCatalogAudience); renderPublicCatalog(); updateRecommendationStart(); if(recommendationMode !== 'owned')recalculateRankedCombos(); window.dispatchEvent?.(new Event('ooootd-catalog-state')); };
 
     /* ==========================================================
        성별 선택
@@ -1967,7 +2008,7 @@
       const checked=chatConditions?.category?[...new Set([...required,chatConditions.category])]:required;
       const shortage=checked.filter(category=>!closetItems.some(item=>
         item.category===category&&isEligibleOutfitItem(item))).map(category=>chatCategoryLabels[category]);
-      const conditions=[forecastDay==='tomorrow'?'내일':'오늘',CITY_COORDS[currentCity].name,
+      const conditions=[activeOutfitDemo?'예시 날씨':forecastDay==='tomorrow'?'내일':'오늘',!activeOutfitDemo&&CITY_COORDS[currentCity].name,
         OCCASIONS.find(o=>o.id===currentOccasion)?.name].filter(Boolean).join(' · ');
       const weather=currentWeather.isFallback?'날씨를 조회하지 못해 임시 기온 15°C를 사용했어요.':
         `${currentWeather.date||''} ${currentWeather.temp}°C · ${parseWeatherCode(currentWeather.code).text}`.trim();
@@ -2096,6 +2137,7 @@
       if(validCity)window.cancelAutomaticLocation?.();
       const weatherChanged=(validCity&&conditions.city!==currentCity)||(validDay&&conditions.day!==forecastDay);
       if(weatherChanged){
+        leaveOutfitDemo();
         if(validCity){
           document.getElementById('city-select').value=currentCity=conditions.city;
         }
@@ -2196,7 +2238,7 @@
       document.querySelector('.tab-btn[onclick*="'+tabId+'"]').click();
     }
     function updateRecommendationStart(){
-      document.getElementById('recommendation-start').hidden=closetItems.length>0||
+      document.getElementById('recommendation-start').hidden=Boolean(activeOutfitDemo)||closetItems.length>0||
         requestedRecommendationMode==='catalog'&&publicCatalogLoaded;
       document.getElementById('start-catalog-look').disabled=publicCatalogState!=='ready'||!CATALOG_ITEMS.length;
       document.getElementById('start-catalog-retry').hidden=publicCatalogState!=='error';
@@ -2437,7 +2479,7 @@
         diverse.push(combos.splice(index,1)[0]);
       }
       rankedCombos = diverse;
-      if(runningRisk==='dry'&&publicCatalogState==='ready'&&recommendationMode!=='owned'&&requiredPools.some((pool,index)=>!pinnedGarments.has(requiredCategories[index])&&pool.length<4)&&window.ooootdCloudReady&&window.cloudEnsureCatalog){
+      if(!activeOutfitDemo&&runningRisk==='dry'&&publicCatalogState==='ready'&&recommendationMode!=='owned'&&requiredPools.some((pool,index)=>!pinnedGarments.has(requiredCategories[index])&&pool.length<4)&&window.ooootdCloudReady&&window.cloudEnsureCatalog){
         window.cloudEnsureCatalog(currentOccasion).catch(()=>{});
       }
       currentRankIndex = preferredItems
@@ -2558,7 +2600,7 @@
         const risk=runningConditions();
         let reason=publicCatalogState==='error'&&recommendationMode!=='owned'?'추천의상 연결을 확인해 주세요.':'추천할 옷이 부족합니다.';
         if(risk==='indoor')reason='현재 기상 조건에는 야외 러닝 코디를 추천하지 않아요. 실내 운동을 선택해 보세요.';
-        else if(risk==='wet'&&runningShortage.length&&publicCatalogState!=='error')reason='비 오는 날 러닝에 맞는 '+runningShortage.map(category=>({outer:'발수·방수 겉옷',top:'소매 있는 기능성 상의',bottom:'운동 하의',shoes:'러닝화'})[category]).join(' · ')+'을(를) 찾지 못했어요.';
+        else if(risk==='wet'&&runningShortage.length&&publicCatalogState!=='error')reason='현재 날씨에 맞는 '+runningShortage.map(category=>({outer:'발수·방수 겉옷',top:'소매 있는 기능성 상의',bottom:'운동 하의',shoes:'러닝화'})[category]).join(' · ')+'을(를) 찾지 못했어요.';
         document.getElementById('lookbook-reason').textContent=reason;
         lastRenderedGarments.clear();
         document.getElementById('combo-rank-text').textContent='';
@@ -2572,9 +2614,9 @@
       const ownedCount=comboItems.filter(item=>item.isOwned).length;
       const temp = currentWeather.temp;
       const occInfo = OCCASIONS.find(o => o.id === currentOccasion) || OCCASIONS[0];
-      context.textContent=[forecastDay==='tomorrow'?'내일':'오늘',CITY_COORDS[currentCity].name,
+      context.textContent=[activeOutfitDemo?'예시':forecastDay==='tomorrow'?'내일':'오늘',!activeOutfitDemo&&CITY_COORDS[currentCity].name,
         currentWeather.isFallback?'임시 기온 '+temp+'°C':temp+'°C',occInfo.name,
-        '내 옷 '+ownedCount+'개', '추천 상품 '+(comboItems.length-ownedCount)+'개'].join(' · ');
+        '내 옷 '+ownedCount+'개', '추천 상품 '+(comboItems.length-ownedCount)+'개'].filter(Boolean).join(' · ');
 
       // 1. 좌측 룩북 보드 이미지 교체
       const cats = ['outer', 'top', 'bottom', 'shoes'];
@@ -2717,6 +2759,7 @@
     async function refreshPurchaseInfo(items) {
       const missing=items.filter(item=>!item.isOwned),requestId=priceRequestId;
       if(!missing.length)return;
+      if(activeOutfitDemo){renderPurchaseSummary(items,'예시에 사용한 상품의 수집 시점 가격입니다.');return;}
       renderPurchaseSummary(items,'수집 시점 가격 · 최신 가격 확인 중...');
       if(!window.cloudPriceCheck){renderPurchaseSummary(items,'마지막 수집 가격입니다.');return}
       try{
@@ -2733,13 +2776,38 @@
       }catch(e){if(requestId===priceRequestId)renderPurchaseSummary(items,'실시간 확인 실패 · 마지막 수집 가격입니다.')}
     }
 
-    function changeForecastDay(day) {
+    function leaveOutfitDemo(){
+      if(!activeOutfitDemo)return;
+      activeOutfitDemo=null;
+      currentWeather=liveOutfitWeather;
+      document.getElementById('lookbook-demo').hidden=true;
+      document.getElementById('lookbook-day-title').textContent=forecastDay==='tomorrow'?'내일의 룩북':'오늘의 룩북';
+      window.dispatchEvent(new Event('ooootd-demo-end'));
+      updateRecommendationStart();
+      recalculateRankedCombos();
+    }
+
+    function changeForecastDay(day,{keepDemo=false}={}) {
+      if(!keepDemo)leaveOutfitDemo();
       forecastDay=day==='tomorrow'?'tomorrow':'today';
       syncLookbookPreview();
       document.getElementById('lookbook-day-title').textContent=forecastDay==='tomorrow'?"내일의 룩북":"오늘의 룩북";
       fetchLiveWeather();
     }
     async function fetchLiveWeather() {
+      if(activeOutfitDemo){
+        weatherRequestId++;
+        currentWeather=activeOutfitDemo.weather;
+        const info=parseWeatherCode(currentWeather.code);
+        document.getElementById('weather-temp').textContent=currentWeather.temp+'°C';
+        document.getElementById('weather-condition').textContent='예시 날씨 · '+info.text;
+        document.getElementById('weather-icon').textContent=info.icon;
+        document.getElementById('lookbook-day-title').textContent='예시 룩북';
+        document.getElementById('lookbook-demo').hidden=false;
+        document.getElementById('lookbook-demo-source').textContent='예시 날씨 '+currentWeather.temp+'°C · '+info.text+' · 공개 상품';
+        recalculateRankedCombos();
+        return;
+      }
       const requestId=++weatherRequestId,city=CITY_COORDS[currentCity]||CITY_COORDS.Seoul,day=forecastDay,label=day==='tomorrow'?'내일':'오늘';
       const tempEl=document.getElementById('weather-temp'),condEl=document.getElementById('weather-condition'),tipEl=document.getElementById('weather-tip'),iconEl=document.getElementById('weather-icon');
       condEl.innerHTML='<span class="spinner"></span> '+label+' 날씨 조회 중...';
@@ -2753,6 +2821,7 @@
           const cw=data.current_weather;if(!Number.isFinite(cw?.temperature))throw Error('Current weather unavailable');
           currentWeather={temp:Math.round(cw.temperature),code:cw.weathercode,wind:cw.windspeed,date:data.daily?.time?.[0]};
         }
+        liveOutfitWeather=currentWeather;
         const info=parseWeatherCode(currentWeather.code);
         tempEl.textContent=currentWeather.temp+'°C';condEl.textContent=label+' '+city.name+' · '+info.text;iconEl.textContent=info.icon;
         recalculateRankedCombos();
@@ -2760,13 +2829,14 @@
         if(requestId!==weatherRequestId)return;
         tempEl.textContent='15°C (임시)';condEl.textContent=label+' '+city.name+' · 날씨 조회 실패';iconEl.textContent='🌡️';
         tipEl.textContent=label+' 날씨를 불러오지 못해 기본 기온 15°C로 임시 추천합니다. 새로고침으로 다시 확인해주세요.';
-        currentWeather={temp:15,code:0,isFallback:true};recalculateRankedCombos();
+        currentWeather=liveOutfitWeather={temp:15,code:0,isFallback:true};recalculateRankedCombos();
       }
     }
 
     function setWeatherCities(cities) { CITY_COORDS=cities; }
-    function changeCity(cityName) {
+    function changeCity(cityName,{keepDemo=false}={}) {
       if(!Object.hasOwn(CITY_COORDS,cityName))return;
+      if(!keepDemo)leaveOutfitDemo();
       currentCity = cityName;
       fetchLiveWeather();
     }
@@ -2983,10 +3053,9 @@
         entry.scrollIntoView({block:'start'});
         if(ready)document.getElementById('take-photo').click();
       };
-      document.getElementById('start-catalog-retry').onclick=event=>{
-        event.preventDefault();
-        showHomeTab('catalogTab');
-        document.getElementById('catalog-retry').focus();
+      document.getElementById('start-catalog-retry').onclick=()=>{
+        if(window.cloudReloadCatalog)window.cloudReloadCatalog();
+        else location.reload();
       };
       updateRecommendationStart();
       initOccasionDial();
@@ -2999,8 +3068,9 @@
         guestStatus.textContent = guestMode && signOut.hidden
           ? '게스트 체험 중 · 옷장과 찜은 이 브라우저에서 이어서 볼 수 있어요.' : '';
       }
-      function setGuestMode(active) {
+      function setGuestMode(active,navigate=true) {
         guestMode = active;
+        if(!active&&activeOutfitDemo){leaveOutfitDemo();fetchLiveWeather();}
         try {
           if(active)sessionStorage.setItem(GUEST_MODE_KEY, '1');
           else sessionStorage.removeItem(GUEST_MODE_KEY);
@@ -3008,7 +3078,7 @@
         showGuestStatus();
         syncLookbookPreview();
         window.dispatchEvent(new Event('ooootd-lookbook-access-changed'));
-        if(active) {
+        if(active&&navigate) {
           showHomeTab('recommendTab');
           if(!closetItems.length && requestedRecommendationMode==='owned')selectRecommendationMode('catalog');
           document.getElementById('recommendTab').scrollIntoView({block:'start'});
@@ -3037,12 +3107,73 @@
       }
       syncLookbookPreview();
       initCloset();
-      fetchLiveWeather();
+      const sampleButtons=[...document.querySelectorAll('[data-look-demo]')];
+      const sampleStatus=document.getElementById('first-look-status');
+      const retry=document.getElementById('first-look-retry');
+      const title=document.getElementById('lookbook-day-title');
+      let waitingForDemo=false;
+      function reloadExampleCatalog(){
+        if(window.cloudReloadCatalog)return window.cloudReloadCatalog();
+        location.reload();
+      }
+      function showDemoResult(){
+        if(!activeOutfitDemo||!waitingForDemo)return;
+        retry.hidden=publicCatalogState!=='error';
+        if(publicCatalogState==='error'){
+          sampleStatus.textContent='상품을 불러오지 못했어요. 같은 예시로 다시 시도할 수 있어요.';
+          return;
+        }
+        if(publicCatalogState!=='ready'){
+          sampleStatus.textContent=activeOutfitDemo.label+' · 공개 상품을 불러오는 중이에요.';
+          return;
+        }
+        waitingForDemo=false;
+        showHomeTab('recommendTab');
+        sampleStatus.textContent=rankedCombos.length?
+          activeOutfitDemo.label+' · 코디를 준비했어요.':
+          '현재 상품에서 예시 조건에 맞는 조합을 찾지 못했어요.';
+        title.focus({preventScroll:true});
+        title.scrollIntoView({block:'start'});
+      }
+      function openDemo(key){
+        if(!Object.hasOwn(outfitDemos,key))return;
+        const previouslyFailed=publicCatalogState==='error';
+        waitingForDemo=true;
+        window.cancelAutomaticLocation?.();
+        clearOutfitChat();
+        activeOutfitDemo=outfitDemos[key];
+        for(const button of sampleButtons)button.setAttribute('aria-pressed',String(button.dataset.lookDemo===key));
+        currentOccasion=key;
+        setGuestMode(true,false);
+        fetchLiveWeather();
+        syncOccasionDial?.(true,true);
+        selectRecommendationMode('catalog');
+        showDemoResult();
+        if(previouslyFailed)reloadExampleCatalog();
+      }
+      function clearDemoUI(){
+        waitingForDemo=false;
+        sampleStatus.textContent='';
+        retry.hidden=true;
+        for(const button of sampleButtons)button.setAttribute('aria-pressed','false');
+      }
+      for(const button of sampleButtons)button.addEventListener('click',()=>openDemo(button.dataset.lookDemo));
+      retry.addEventListener('click',reloadExampleCatalog);
+      window.addEventListener('ooootd-catalog-state',showDemoResult);
+      window.addEventListener('ooootd-demo-end',clearDemoUI);
+      document.getElementById('lookbook-demo-live').addEventListener('click',()=>{
+        leaveOutfitDemo();
+        document.getElementById('lookbook-day-title').focus({preventScroll:true});
+        fetchLiveWeather();
+      });
+      const initialDemo=new URLSearchParams(location.search).get('demo');
+      if(initialDemo)openDemo(initialDemo);
+      if(!activeOutfitDemo)fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=closet-photo"></script>
+  <script type="module" src="/assets/cloud.js?v=first-look"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=rain-running"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=first-look"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>
 </body>
 </html>
