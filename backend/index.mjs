@@ -6,6 +6,7 @@ import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import {createApp,BUCKET} from './app.mjs';
 import {attributes} from './catalog.mjs';
 import {withOperations} from './operations.mjs';
+import {createCourseOperations} from './course-operations.mjs';
 import {withMemberTraffic} from './member-traffic.mjs';
 import {createPresentationService} from './presentation.mjs';
 const connectionString=process.env.OOOOTD_DATABASE_URL||process.env.DATABASE_URL;
@@ -49,5 +50,6 @@ const app=createApp({pool,verify,allowedOrigins,storage:{
  remove:key=>s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key}))
 },analyze});
 const presentation=createPresentationService(pool);
-const services = {pool,verify,allowedOrigins,presentation};
+const course=createCourseOperations(pool);
+const services = {pool,verify,allowedOrigins,presentation,course};
 export default withMemberTraffic(withOperations(app,services),services);

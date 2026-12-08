@@ -1,0 +1,54 @@
+{
+  "runs": [
+    {
+      "id": "1003",
+      "kind": "catalog_expand",
+      "status": "success",
+      "time": "2026-12-08T00:32:00.000Z",
+      "reason": null,
+      "succeeded": null
+    },
+    {
+      "id": "1002",
+      "kind": "catalog_refresh",
+      "status": "failed",
+      "time": "2026-12-08T00:25:00.000Z",
+      "reason": null,
+      "succeeded": null
+    },
+    {
+      "id": "1001",
+      "kind": "catalog_daily_report",
+      "status": "success",
+      "time": "2026-12-08T00:00:00.000Z",
+      "reason": null,
+      "succeeded": 2
+    }
+  ],
+  "lastReport": {
+    "id": "1001",
+    "kind": "catalog_daily_report",
+    "status": "success",
+    "time": "2026-12-08T00:00:00.000Z",
+    "reason": null,
+    "succeeded": 2
+  },
+  "records": [
+    {
+      "id": "1003",
+      "kind": "catalog_expand",
+      "status": "success",
+      "time": "2026-12-08T00:32:00.000Z",
+      "reason": null,
+      "succeeded": null
+    },
+    {
+      "id": "1002",
+      "kind": "catalog_refresh",
+      "status": "failed",
+      "time": "2026-12-08T00:25:00.000Z",
+      "reason": null,
+      "succeeded": null
+    }
+  ]
+}

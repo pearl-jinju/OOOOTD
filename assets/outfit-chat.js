@@ -1,5 +1,9 @@
 import {MUSINSA_HOME,parseFavoriteCommand,retailerProductUrl,retailerSearchUrl} from './favorite-commands.js';
 
+import {createFavoriteApproval} from './favorite-approval.js';
+import {answerChatFaq} from './chat-faq.js';
+import {chatHistoryScope,createChatHistoryStore} from './chat-history.js';
+
 const $=id=>document.getElementById(id);
 const panel=$('outfit-chat');
 const launcher=$('outfit-chat-launcher');
@@ -11,25 +15,45 @@ const send=$('outfit-chat-send');
 const mic=$('outfit-chat-mic');
 const engine=window.ooootdOutfitChat;
 let context={},controller=null,recording=null,openingMic=false,revision=0;
-let pendingFavorite=null;
+let pendingFavorite=null,awaitingFavoriteApproval=null;
 let dialogue=[];
+let savedScope=null,savedAccount;
+const saveControl=$('outfit-chat-save');
+const storageStatus=$('outfit-chat-storage-status');
+const chatHistory=createChatHistoryStore({
+ getItem:key=>window.localStorage.getItem(key),
+ setItem:(key,value)=>window.localStorage.setItem(key,value),
+ removeItem:key=>window.localStorage.removeItem(key),
+});
 
 function element(tag,value){
  const node=document.createElement(tag);
  if(value!==undefined)node.textContent=value;
  return node;
 }
-function message(value,who='코디 챗봇'){
+function renderMessage(value,who){
  const entry=element('article');
  entry.append(element('strong',who),element('p',value));
- if(who!=='나'){
-  dialogue.push({role:'assistant',text:value.slice(0,400)});
-  dialogue=dialogue.slice(-6);
- }
  log.append(entry);
  while(log.children.length>16)log.firstElementChild.remove();
  log.scrollTop=log.scrollHeight;
  return entry;
+}
+function updateStorageStatus(state,reason=''){
+ saveControl.disabled=!savedScope;
+ saveControl.setAttribute('aria-pressed',String(Boolean(state?.enabled)));
+ storageStatus.textContent=reason||(!savedScope?'옷장과 계정 상태를 확인하면 저장할 수 있어요.':state?.enabled
+  ?'이 브라우저에 저장 중 · 보낸 요청 '+state.sent+'건':'대화 저장 꺼짐');
+}
+function message(value,who='코디 챗봇'){
+ const role=who==='나'?'user':'assistant';
+ if(role==='assistant'){
+  dialogue.push({role,text:value.slice(0,400)});
+  dialogue=dialogue.slice(-6);
+ }
+ const saved=chatHistory.append(savedScope,role,value);
+ updateStorageStatus(saved||chatHistory.read(savedScope),saved?'':'이 브라우저에 대화를 저장하지 못했어요.');
+ return renderMessage(value,who);
 }
 function actions(entry){
  const row=element('div');
@@ -42,6 +66,7 @@ function button(row,label,run){
  node.type='button';
  node.addEventListener('click',run);
  row.append(node);
+ return node;
 }
 function busy(value){
  send.disabled=value;
@@ -71,13 +96,46 @@ function outfitFavoriteResult(result){
  const row=actions(message(result.label+' · '+text));
  button(row,'OOOOTD 코디 찜 목록',()=>openTab('favoritesTab','favorites-title'));
 }
-function lookbookItemsResult(){
- const result=window.ooootdFavorites.addLookbookItems();
+function lookbookItemsResult(result){
  if(result.error){message(result.error);return}
  const added=result.added?'룩북에 보이는 의상 '+result.added+'개를 찜 목록에 담았어요.':'룩북에 보이는 의상이 이미 찜 목록에 있어요.';
  const detail=result.added&&result.existing?' 이미 담긴 '+result.existing+'개는 그대로 두었어요.':'';
  const row=actions(message(added+detail));
  button(row,'찜 목록 열기',()=>openTab('favoritesTab','favorites-title'));
+}
+function confirmFavorite(action){
+ const favorites=window.ooootdFavorites;
+ const preview=favorites.preview(action);
+ if(preview.error){message(preview.error);return}
+ const description=action==='lookbookItems'?
+  preview.label+' · '+preview.count+'개('+preview.items.join(', ')+')를 각각 이 브라우저의 찜 목록에 담을까요?':
+  preview.label+' · 현재 코디를 '+(action==='remove'?'이 브라우저의 찜 목록에서 해제':'이 브라우저의 찜 목록에 저장')+'할까요?';
+ const row=actions(message(description));
+ const operation=action==='lookbookItems'?'addLookbookItems':action==='remove'?'removeCurrent':'addCurrent';
+ const approval=createFavoriteApproval(preview,favorites.preview,()=>favorites[operation]());
+ const close=()=>{
+  approve.disabled=true;
+  cancel.disabled=true;
+  if(awaitingFavoriteApproval===finish)awaitingFavoriteApproval=null;
+ };
+ const finish=choice=>{
+  close();
+  if(choice!=='approve'){
+   if(approval.cancel()&&choice==='cancel')message('찜 변경을 취소했어요.');
+   return;
+  }
+  const result=approval.approve();
+  if(result.status==='closed')return;
+  if(result.status==='changed'){
+   message('룩북이나 볼 수 있는 의상이 달라졌어요. 화면을 확인하고 다시 요청해주세요.');
+   return;
+  }
+  if(action==='lookbookItems')lookbookItemsResult(result.result);
+  else outfitFavoriteResult(result.result);
+ };
+ const approve=button(row,action==='remove'?'찜 해제 확인':'찜 저장 확인',()=>finish('approve'));
+ const cancel=button(row,'취소',()=>finish('cancel'));
+ awaitingFavoriteApproval=finish;
 }
 function productRecordButton(row,item){
  const record=element('button','찜 완료 기록');
@@ -128,9 +186,8 @@ function handleFavorite(text){
   }else if(command.action==='retailer'){
    if(command.query)chooseRetailerProduct(command.query);
    else retailerLink(actions(message('무신사에서 상품을 찾고 직접 ♡ 좋아요를 눌러주세요.')),'무신사 열기 ↗',MUSINSA_HOME);
-  }else if(command.action==='remove')outfitFavoriteResult(favorites.removeCurrent());
-  else if(command.target==='lookbookItems')lookbookItemsResult();
-  else if(command.target==='outfit')outfitFavoriteResult(favorites.addCurrent());
+  }else if(command.action==='remove')confirmFavorite('remove');
+  else if(command.target==='lookbookItems'||command.target==='outfit')confirmFavorite(command.target);
   else if(command.target==='product')chooseRetailerProduct(command.query);
   else{
    pendingFavorite={};
@@ -153,6 +210,13 @@ function handleFavorite(text){
  return true;
 }
 
+function showFaq(faq){
+ const entry=message(faq.answer);
+ if(faq.target){
+  const [label,tab,target]=faq.target;
+  button(actions(entry),label,()=>openTab(tab,target));
+ }
+}
 function help(){
  const entry=message('날짜·지역은 날씨 영역에서, 용도와 다음·유사 코디는 룩북에서 바꿀 수 있어요. 내 옷장에서는 옷 사진을 등록할 수 있고, 룩북에서는 이미지 저장과 추천의상 구매 링크를 이용할 수 있어요. “지금 코디 찜해 줘”로 룩북을 저장할 수 있어요. 다른 기기에서 기존 옷장을 열려면 발급받은 옷장 연결 링크가 필요해요.');
  const row=actions(entry);
@@ -261,17 +325,8 @@ async function execute(patch,options={}){
    if(!window.ooootdFavorites){message('찜 기능을 불러오는 중이에요. 잠시 후 다시 시도해주세요.');return}
    if(patch.favoriteTarget==='product'&&patch.favoriteQuery){
     chooseRetailerProduct(patch.favoriteQuery);
-   }else if(patch.favoriteTarget==='lookbookItems'){
-    const row=actions(message('지금 룩북에 보이는 상품과 내 옷을 각각 찜 목록에 담을까요?'));
-    button(row,'룩북 전체 찜',lookbookItemsResult);
-   }else if(patch.favoriteTarget==='outfit'){
-    const row=actions(message('현재 룩북 코디를 OOOOTD 찜 목록에 저장할까요?'));
-    const current=window.ooootdFavoriteData.current();
-    button(row,'현재 코디 찜',()=>{
-     const latest=window.ooootdFavoriteData.current();
-     if(!current||JSON.stringify(current)!==JSON.stringify(latest)){message('코디가 달라졌어요. 현재 룩북을 확인한 뒤 다시 요청해주세요.');return}
-     outfitFavoriteResult(window.ooootdFavorites.addCurrent());
-    });
+   }else if(patch.favoriteTarget==='lookbookItems'||patch.favoriteTarget==='outfit'){
+    confirmFavorite(patch.favoriteTarget);
    }else{
     pendingFavorite={};
     message('어떤 상품을 찜하고 싶으세요? 상품명을 알려주세요.');
@@ -333,6 +388,13 @@ form.addEventListener('submit',event=>{
  message(text,'나');
  input.value='';
  status.textContent='';
+ if(awaitingFavoriteApproval){
+  if(/^(?:찜\s*)?(?:그만|취소|아니요|안\s*할래)[.!]*$/.test(text)){awaitingFavoriteApproval('cancel');return}
+  if(/^(?:네|예|응|확인|승인)[.!]*$/.test(text)){awaitingFavoriteApproval('approve');return}
+  awaitingFavoriteApproval('dismiss');
+ }
+ const faq=answerChatFaq(text);
+ if(faq){pendingFavorite=null;showFaq(faq);return}
  if(handleFavorite(text))return;
  status.textContent='코디 요청을 확인 중이에요.';
  execute(null,{text,history});
@@ -438,6 +500,7 @@ function reset(){
  recording=null;
  context={};
  pendingFavorite=null;
+ awaitingFavoriteApproval?.('dismiss');
  dialogue=[];
  input.value='';
  status.textContent='';
@@ -449,9 +512,33 @@ window.addEventListener('ooootd-outfit-conditions-cleared',event=>{
  controller?.abort();
  for(const key of event.detail)delete context[key];
 });
-$('outfit-chat-reset').addEventListener('click',reset);
-window.addEventListener('ooootd-closet-changed',reset);
-window.addEventListener('ooootd-account-changed',reset);
+function syncSavedConversation(){
+ const account=window.ooootdChatAccount;
+ const nextScope=chatHistoryScope(window.ooootdFavoriteData?.owner(),account);
+ if(savedScope===nextScope&&savedAccount===account)return;
+ reset();
+ savedScope=nextScope;
+ savedAccount=account;
+ const saved=chatHistory.read(savedScope);
+ for(const {role,text} of saved.messages)renderMessage(text,role==='user'?'나':'코디 챗봇');
+ dialogue=saved.messages.slice(-6).map(({role,text})=>({role,text:text.slice(0,400)}));
+ updateStorageStatus(saved);
+}
+saveControl.addEventListener('click',()=>{
+ const enabled=chatHistory.read(savedScope).enabled;
+ const saved=chatHistory.setEnabled(savedScope,!enabled);
+ if(saved&&!saved.enabled)reset();
+ updateStorageStatus(saved||chatHistory.read(savedScope),saved?'':'대화 저장 설정을 변경하지 못했어요.');
+});
+$('outfit-chat-reset').addEventListener('click',()=>{
+ reset();
+ const saved=chatHistory.clear(savedScope);
+ updateStorageStatus(saved||chatHistory.read(savedScope),saved?'':'브라우저에 저장된 대화를 지우지 못했어요.');
+});
+window.addEventListener('ooootd-closet-changed',syncSavedConversation);
+window.addEventListener('ooootd-account-changed',syncSavedConversation);
+window.ooootdSetChatAccount=syncSavedConversation;
+syncSavedConversation();
 panel.addEventListener('toggle',()=>{
  if(!panel.open&&recording){
   stopRecording(true);

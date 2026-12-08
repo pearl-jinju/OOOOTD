@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OOOOTD 공개 상품 검색 소개</title>
+  <title>말로 찾는 옷 | OOOOTD</title>
   <link rel="stylesheet" href="./intro.css">
 </head>
 <body>
@@ -11,28 +11,48 @@
     <header>
       <a class="brand" href="../">OOOOTD</a>
       <h1>말로 찾는 옷</h1>
-      <p>내 말로 물으면 OOOOTD 공개 의류 카탈로그에서 조건이 가장 가까운 상품 세 개를 찾습니다.</p>
+      <p>원하는 옷을 한 문장으로 쓰면 공개 상품 기록에서 뜻이 가까운 세 건을 찾고, 원문과 유사도를 보여 드려요.</p>
     </header>
-    <figure class="evidence">
-      <img src="./search-result.png" width="1444" height="648" alt="비 오는 날 검정 방수 신발 검색 질문과 실제 상품명 및 조건 점수 세 건">
-      <figcaption>공개 의류 데이터에서 찾은 결과 · 점수는 상품 종류, 색상, 용도, 방수 표기의 일치도를 나타냅니다.</figcaption>
-    </figure>
-    <details>
-      <summary>직접 검색해 보기</summary>
+
+    <section class="search-panel" aria-label="공개 상품 검색">
       <form id="catalog-question">
         <label for="question">어떤 옷을 찾나요?</label>
         <div class="search-row">
-          <input id="question" value="비 오는 날 검정 방수 신발" required maxlength="100">
+          <input id="question" value="빗물에 발이 젖지 않는 검은색 신발" required maxlength="100" autocomplete="off" aria-describedby="search-note">
           <button type="submit">검색</button>
         </div>
+        <p id="search-note">처음 검색할 때 모델 파일 약 40MB를 내려받아요. 검색 문장은 브라우저에서 처리돼요.</p>
       </form>
-      <section class="result-preview" aria-live="polite">
+      <section id="result-preview" class="result-preview" aria-labelledby="search-question" hidden>
         <h2 id="search-question"></h2>
-        <p id="search-status"></p>
-        <ol id="search-results"></ol>
+        <p id="search-status" role="status"></p>
+        <div id="answer-panel" class="answer-panel" hidden>
+          <h3>자료에서 확인한 답</h3>
+          <p id="search-answer"></p>
+          <p id="answer-references"></p>
+        </div>
+        <ol id="search-results" aria-label="찾아온 상품 원문"></ol>
+        <details id="prompt-panel" hidden>
+          <summary>찾은 자료를 담은 질문 보기</summary>
+          <label class="sr-only" for="evidence-prompt">자료와 질문</label>
+          <textarea id="evidence-prompt" rows="7" readonly></textarea>
+          <button id="copy-prompt" type="button">질문과 자료 복사</button>
+          <span id="copy-status" role="status"></span>
+        </details>
       </section>
-    </details>
+      <p class="method">질문과 상품 기록을 같은 한국어 임베딩 모델로 변환하고 코사인 유사도로 비교합니다. 공개 상품 일부를 담은 예시 자료이며 가격·재고·방수 등급은 판매처에서 확인해 주세요.</p>
+    </section>
+
+    <figure class="evidence">
+      <img src="./search-result.png" width="784" height="739" loading="lazy" alt="검은색 방수 신발 질문과 근거가 표시된 공개 상품 검색 실행 화면">
+      <figcaption>검색 실행 예시. 유사도는 질문과 상품 기록의 문장 의미가 얼마나 가까운지 나타냅니다.</figcaption>
+    </figure>
+
+    <nav class="related" aria-label="OOOOTD 둘러보기">
+      <a href="./dialogue/">문답 품질 점검</a>
+      <a href="../presentation/">발표 자료</a>
+    </nav>
   </main>
-  <script type="module" src="./search.mjs"></script>
+  <script type="module" src="./search-page.mjs"></script>
 </body>
 </html>

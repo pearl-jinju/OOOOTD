@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OOOOTD 대화와 찜 시연</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <nav aria-label="이전 화면"><a href="../">강의 적용 사례</a><a href="../../">OOOOTD 홈</a></nav>
+      <h1>말로 묻고, 확인한 뒤 저장</h1>
+      <p>정해진 질문으로 코디 도우미의 기억을 확인하고, 저장할 내용을 살펴본 뒤 찜을 승인해 보세요.</p>
+      <ul class="shortcuts"><li><a href="#dialogue">대화 기록</a></li><li><a href="#api">운영 API 응답</a></li><li><a href="#favorite">찜 승인</a></li></ul>
+    </header>
+
+    <section class="panel" id="dialogue" aria-labelledby="dialogue-title">
+      <h2 id="dialogue-title">대화와 사용 기록</h2>
+      <p>앱의 실제 FAQ로 답하고 최근 질문을 이어받습니다. 아래 실습에서 고른 질문과 답변은 이 브라우저에 저장되어 새로고침 뒤에도 다시 볼 수 있어요.</p>
+      <form id="faq-form">
+        <label for="faq-question">예시 질문</label>
+        <div class="control-row"><select id="faq-question"></select><button type="submit">질문 보내기</button></div>
+      </form>
+      <div class="records">
+        <section><h3>대화 <code>chat</code></h3><ol id="chat-record"></ol></section>
+        <section><h3>사용 내역 <code>usage</code></h3><ol id="usage-record"></ol></section>
+      </div>
+      <div class="control-row"><button class="secondary" type="button" id="clear-chat">실습 대화 지우기</button><p id="chat-status" role="status"></p></div>
+    </section>
+
+    <section class="panel" id="api" aria-labelledby="api-title">
+      <h2 id="api-title">운영 API 응답</h2>
+      <dl class="metrics" id="api-metrics"></dl>
+      <p id="api-request"></p>
+      <pre id="api-result"></pre>
+      <p id="api-note"></p>
+    </section>
+
+    <section class="panel" id="favorite" aria-labelledby="favorite-title">
+      <h2 id="favorite-title">찜을 요청하고 승인하기</h2>
+      <p>연습용 코디를 사용합니다. 시연 결과는 이 화면에서 확인할 수 있어요. 실제 홈페이지에서 상품명으로 찜을 요청하면 판매처 상품을 찾아 연결합니다.</p>
+      <form id="favorite-form">
+        <label for="favorite-request">요청 예시</label>
+        <div class="control-row">
+          <select id="favorite-request">
+            <option>지금 코디 찜해 줘</option>
+            <option>지금 코디 찜 해제해 줘</option>
+            <option>울산 출근 코디 찜해 줘</option>
+            <option>출근 코디 찜해 줘</option>
+            <option>수영복 코디 찜해 줘</option>
+            <option>이 코디 찜할 수 있어?</option>
+          </select>
+          <button type="submit">문장으로 요청</button>
+          <button class="secondary" type="button" id="favorite-direct">코디 찜 버튼</button>
+        </div>
+      </form>
+      <div class="confirmation" id="favorite-preview" hidden>
+        <p id="favorite-description"></p>
+        <div class="control-row" id="favorite-candidates"></div>
+      </div>
+      <p id="favorite-status" role="status"></p>
+      <div class="records">
+        <section><h3>연습용 찜 목록 <output id="favorite-count">0</output></h3><ol id="favorite-list"></ol></section>
+        <section><h3>최근 실행</h3><ol id="favorite-trace"></ol></section>
+      </div>
+      <button class="secondary" type="button" id="clear-favorites">찜 시연 초기화</button>
+    </section>
+    <section class="panel" aria-labelledby="verification-title">
+      <h2 id="verification-title">실행 화면과 저장 확인</h2>
+      <div class="records captures">
+        <figure>
+          <a href="./faq-records.png"><img src="./faq-records.png" alt="예시 FAQ와 후속 질문에 대한 답변, 다시 읽은 사용 기록"></a>
+          <figcaption>예시 질문과 답변, 새로고침에서 복원한 사용 내역</figcaption>
+        </figure>
+        <figure>
+          <a href="./favorite-approval.png"><img src="./favorite-approval.png" alt="취소한 요청과 저장 1회, 중복 승인 후에도 코디 1개가 남은 찜 시연"></a>
+          <figcaption>찜 승인·취소와 중복 요청 뒤에 남은 코디 한 개</figcaption>
+        </figure>
+      </div>
+      <details>
+        <summary>개발용 SQLite 기록 다시 열기</summary>
+        <p>Node.js 24에서 첫 명령으로 같은 예시 문장을 SQLite에 저장하고, 두 번째 명령으로 새 프로세스에서 <code>chat</code>과 <code>usage</code>를 다시 읽습니다.</p>
+        <pre>node scripts/pbl-dialogue.mjs seed /path/to/pbl-dialogue.sqlite
+node scripts/pbl-dialogue.mjs show /path/to/pbl-dialogue.sqlite</pre>
+      </details>
+    </section>
+  </main>
+  <script type="module" src="./demo.mjs"></script>
+</body>
+</html>

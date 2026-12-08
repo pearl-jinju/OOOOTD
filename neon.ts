@@ -14,6 +14,7 @@ export default defineConfig({
  }},
  triggers:{
   'weekly-catalog':{type:'schedule',function:'api',cron:'0 0 * * 1',functionPath:'/cron/catalog'},
-  'daily-catalog-report':{type:'schedule',function:'api',cron:'47 18 * * *',functionPath:'/cron/catalog-report'}
+  'daily-catalog-report':{type:'schedule',function:'api',cron:'47 18 * * *',functionPath:'/cron/catalog-report'},
+  'course-monitor':{type:'schedule',function:'api',cron:'25 * * * *',functionPath:'/cron/course-monitor'}
  }
 });

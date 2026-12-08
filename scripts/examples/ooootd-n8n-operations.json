@@ -1,0 +1,128 @@
+{
+  "name": "OOOOTD 운영 이력 재현",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## OOOOTD 운영 이력 · 읽기 전용 실습\n관리자 화면의 JSON 내보내기를 n8n 호스트에서 읽을 수 있는 경로에 두고 파일 경로를 지정합니다. 수동 실행에서는 최신 결과를 확인합니다. 발행된 예약 실행은 처음 본 ID를 기준으로 저장하고 다음 실행에서 새 실패와 신규 기록을 표시합니다. 결과 탭에서 확인하세요.",
+        "height": 194,
+        "width": 630
+      },
+      "id": "111a3bde-eba7-40a1-ab34-523d07e0036a",
+      "name": "실습 안내",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "15de3d85-6ebe-453a-936d-1923367ffbd7",
+      "name": "수동 확인",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        130
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "35 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "faac1fc2-0c71-4178-a387-d25cb09aa795",
+      "name": "매시 35분 확인",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/home/node/.n8n-files/ooootd-course-operations.json",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "0b8c47b7-d40d-4b1b-9ced-48e9d3c9b544",
+      "name": "내보낸 JSON 읽기",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        224
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const output = value => [{ json: value }];\nif (!$input.first()?.binary?.data) return output({ status: 'unavailable', signal: 'file_unavailable' });\nconst bytes = await this.helpers.getBinaryDataBuffer(0, 'data');\nif (bytes.length > 256 * 1024) return output({ status: 'unavailable', signal: 'invalid_export' });\n\nlet data;\ntry {\n  data = JSON.parse(bytes.toString('utf8').replace(/^\\uFEFF/, ''));\n} catch {\n  return output({ status: 'unavailable', signal: 'invalid_export' });\n}\nif (!Array.isArray(data?.runs) || !Array.isArray(data?.records)) {\n  return output({ status: 'unavailable', signal: 'invalid_export' });\n}\n\nconst kinds = new Set(['catalog_refresh', 'catalog_expand', 'catalog_cleanup', 'catalog_daily_report']);\nconst statuses = new Set(['success', 'failed', 'no_data']);\nconst reasons = new Set(['daily_report_unavailable', 'source_runs_failed', 'no_daily_source_runs']);\nconst validId = value => typeof value === 'string' && /^[1-9][0-9]{0,17}$/.test(value);\n\nfunction sanitize(row) {\n  if (!validId(row?.id) || !kinds.has(row.kind) || !statuses.has(row.status)) return null;\n  const at = Date.parse(row.time);\n  if (!Number.isFinite(at)) return null;\n  return {\n    id: row.id,\n    kind: row.kind,\n    status: row.status,\n    time: new Date(at).toISOString(),\n    reason: reasons.has(row.reason) ? row.reason : null,\n    succeeded: Number.isInteger(row.succeeded) && row.succeeded >= 0 && row.succeeded <= 2147483647 ? row.succeeded : null,\n  };\n}\n\nconst reviewed = new Map();\nfor (const row of [...data.runs.slice(0, 100), ...data.records.slice(0, 100), data.lastReport]) {\n  const clean = sanitize(row);\n  if (clean && !reviewed.has(clean.id)) reviewed.set(clean.id, clean);\n}\nconst byId = [...reviewed.values()].sort((a, b) => BigInt(a.id) > BigInt(b.id) ? -1 : 1);\nconst chronological = byId.toSorted((a, b) => b.time.localeCompare(a.time));\nconst latest = chronological[0] ?? null;\nconst latestFailure = chronological.find(row => row.status === 'failed') ?? null;\nconst lastReport = sanitize(data.lastReport);\n\nconst scheduled = $execution.mode === 'production';\nconst state = scheduled ? $getWorkflowStaticData('node') : {};\nconst lastSeenId = validId(state.lastSeenId) ? BigInt(state.lastSeenId) : null;\nconst newRows = lastSeenId === null ? [] : byId.filter(row => BigInt(row.id) > lastSeenId);\nconst newFailure = newRows.find(row => row.status === 'failed') ?? null;\nconst newRecords = newRows.filter(row => row.kind !== 'catalog_daily_report');\nif (scheduled && byId.length && (lastSeenId === null || BigInt(byId[0].id) > lastSeenId)) {\n  state.lastSeenId = byId[0].id;\n}\nreturn output({\n  status: latest?.status ?? 'empty',\n  mode: scheduled ? 'scheduled' : 'manual',\n  signal: newFailure ? 'failed_run' : newRecords.length ? 'new_records' : lastSeenId === null && latest ? 'baseline' : 'none',\n  latest,\n  latestFailure,\n  lastReport: lastReport?.kind === 'catalog_daily_report' && lastReport.status === 'success' ? lastReport : null,\n  newFailure,\n  newRecordCount: newRecords.length,\n});"
+      },
+      "id": "49851eb8-db0f-43f6-b97d-ffd342f4492a",
+      "name": "최근 상태와 새 신호",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        224
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "수동 확인": {
+      "main": [
+        [
+          {
+            "node": "내보낸 JSON 읽기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "매시 35분 확인": {
+      "main": [
+        [
+          {
+            "node": "내보낸 JSON 읽기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "내보낸 JSON 읽기": {
+      "main": [
+        [
+          {
+            "node": "최근 상태와 새 신호",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Seoul"
+  },
+  "versionId": "44c6a5d5-1d68-4001-8863-55374dce8293",
+  "tags": []
+}

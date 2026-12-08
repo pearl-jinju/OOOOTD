@@ -29,7 +29,7 @@ export function connectWeatherLocation({select,button,status,onCity,geolocation=
    select.value=city;
    button.disabled=false;
    indicate(announce?'가까운 날씨 지역을 선택했어요.':'');
-   if(changed)onCity(city);
+   if(changed||announce)onCity(city,{explicit:announce});
   },fail,{enableHighAccuracy:false,timeout:6500,maximumAge:300000});
  }
  select.addEventListener('change',cancel);

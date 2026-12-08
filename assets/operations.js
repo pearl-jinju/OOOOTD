@@ -1,4 +1,5 @@
 import {connectMemberAdmin} from './member-admin.js?v=member-traffic';
+import {connectWeatherVerification} from './weather-verification.js?v=course';
 import {fetchAutomationRuns,formatRunTime,renderAutomationReports,runStatus} from './automation-report.js?v=catalog-rollup';
 import {attachLaunchMember} from './site-launch.js?v=1';
 
@@ -35,6 +36,8 @@ export function connectOperations(auth, apiUrl, presentation) {
  let canManageRoles = false;
  const manageButton = panel.querySelector('[data-operations-section="members"]');
  const launchPresentation = document.getElementById('presentation-launch');
+ const courseOpen = document.getElementById('course-open');
+ let courseUi;
 
  async function authorizedRequest(session,path,method = 'GET',body) {
   const send = token => fetch(apiUrl+path,{
@@ -60,6 +63,19 @@ export function connectOperations(auth, apiUrl, presentation) {
   if (!session.data?.user) throw Error('Member session required');
   return authorizedRequest(session,path,method,body);
  }
+ const setWeatherVerificationAccess = connectWeatherVerification(operate);
+ courseOpen.addEventListener('click',async()=>{
+  if(!canManageRoles)return;
+  try{
+   const {connectCourseOperations}=await import('./course-operations.js');
+   if(!canManageRoles)return;
+   courseUi??=connectCourseOperations(operate);
+   courseUi.setAccess(true);
+   courseUi.open();
+  }catch{
+   accountStatus.textContent='?? ?? ??? ?? ????.';
+  }
+ });
  launchPresentation.addEventListener('click',()=>presentation?.open(false));
  const memberAdmin=connectMemberAdmin(operate,async role => {
   panel.close();
@@ -73,6 +89,9 @@ export function connectOperations(auth, apiUrl, presentation) {
   manageButton.hidden = !canManageRoles;
   launchPresentation.hidden = !presentation || !canManageRoles;
   presentation?.setAdmin(canManageRoles ? operate : null);
+  setWeatherVerificationAccess(canManageRoles);
+  courseOpen.hidden=!canManageRoles;
+  courseUi?.setAccess(canManageRoles);
  }
 
  function showView(section) {
@@ -156,6 +175,9 @@ export function connectOperations(auth, apiUrl, presentation) {
    canManageRoles = false;
    manageButton.hidden = true;
    launchPresentation.hidden = true;
+   courseOpen.hidden = true;
+   courseUi?.setAccess(false);
+   setWeatherVerificationAccess(false);
    memberAdmin.reset();
    memberSelect.value = '';
    sourcePanel.hidden = true;

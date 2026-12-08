@@ -1,5 +1,6 @@
 import {parseTriggerDelivery} from '@neon/functions/triggers';
 import {unblockMemberTraffic} from './member-traffic.mjs';
+import {coursePath,monitorPath,scanOperatingRecords} from './course-operations.mjs';
 import {presentationStatePath,presentationControlPath} from './presentation.mjs';
 
 const monitoredRoutes = new Set([
@@ -165,14 +166,15 @@ async function changeMemberRole(pool, actorId, memberId, role) {
  }
 }
 
-export function withOperations(app, {pool, verify, allowedOrigins, presentation}) {
+export function withOperations(app, {pool, verify, allowedOrigins, presentation, course}) {
  async function operations(request, origin, path) {
   const activity = path === activityPath;
   const siteActivity = path === siteActivityPath;
   const manageMembers = path === manageMembersPath;
   const presentPublic = path===presentationStatePath;
   const presentControl = path===presentationControlPath;
-  const acceptedMethods = manageMembers ? ['GET','POST'] : [activity || siteActivity || presentControl ? 'POST' : 'GET'];
+  const coursePage=path===coursePath;
+  const acceptedMethods = manageMembers || coursePage ? ['GET','POST'] : [activity || siteActivity || presentControl ? 'POST' : 'GET'];
   const headers = {
    'Cache-Control': 'no-store',
    'Vary': 'Origin',
@@ -182,7 +184,7 @@ export function withOperations(app, {pool, verify, allowedOrigins, presentation}
   if ((siteActivity || origin) && !allowedOrigins.includes(origin)) return reply({error:'origin_not_allowed'},403);
   if (origin) {
    headers['Access-Control-Allow-Origin'] = origin;
-   headers['Access-Control-Allow-Headers'] = siteActivity || manageMembers || presentControl ? 'Authorization, Content-Type' : 'Authorization';
+   headers['Access-Control-Allow-Headers'] = siteActivity || manageMembers || presentControl || coursePage ? 'Authorization, Content-Type' : 'Authorization';
    headers['Access-Control-Allow-Methods'] = [...acceptedMethods,'OPTIONS'].join(', ');
   }
   if (request.method === 'OPTIONS') return new Response(null, {status:204, headers});
@@ -238,6 +240,14 @@ export function withOperations(app, {pool, verify, allowedOrigins, presentation}
    const {rows:[operator]} = await pool.query('SELECT access_role FROM ooootd_admins WHERE user_id=$1',[userId]);
    if (!operator) return reply({error:'access_denied'},403);
    const canManageRoles = operator.access_role==='admin';
+   if(coursePage){
+    if(!canManageRoles)return reply({error:'access_denied'},403);
+    if(request.method==='GET')return reply(await course.read());
+    if(Number(request.headers.get('content-length'))>8192)return reply({error:'invalid_command'},413);
+    const input=await request.json().catch(()=>null);
+    const {status,...output}=await course.command(input);
+    return reply(output,status);
+   }
    if(presentControl){
     if(!canManageRoles)return reply({error:'access_denied'},403);
     if(Number(request.headers.get('content-length'))>1024)return reply({error:'invalid_presentation_action'},413);
@@ -392,6 +402,14 @@ export function withOperations(app, {pool, verify, allowedOrigins, presentation}
   const path = new URL(request.url).pathname.replace(/\/$/,'') || '/';
   const origin = request.headers.get('origin');
   const accessOnly = path === operationsPath + '/access';
+  if(path===monitorPath&&request.method==='POST'){
+   const delivery=await parseTriggerDelivery(request);
+   if(!delivery.ok||delivery.invocation.type!=='schedule'||delivery.invocation.trigger.name!=='course-monitor'){
+    return Response.json({error:'trigger_required'},{status:401});
+   }
+   try{return Response.json(await scanOperatingRecords(pool));}
+   catch{return Response.json({error:'check_unavailable'},{status:503});}
+  }
   if (path === dailyReportPath && request.method === 'POST') {
    const delivery = await parseTriggerDelivery(request);
    if (!delivery.ok || delivery.invocation.type !== 'schedule' ||
@@ -409,7 +427,7 @@ export function withOperations(app, {pool, verify, allowedOrigins, presentation}
    }
   }
   if (accessOnly || path === operationsPath || path === activityPath || path === siteActivityPath || path === manageMembersPath ||
-      path === presentationStatePath || path === presentationControlPath) return operations(request, origin, path);
+      path === presentationStatePath || path === presentationControlPath || path === coursePath) return operations(request, origin, path);
   const route = /^\/closet\/\d+$/.test(path) ? '/closet/:id' : path;
   const monitor = methods.has(request.method) &&
    (monitoredRoutes.has(route) || route === '/closet/:id') &&

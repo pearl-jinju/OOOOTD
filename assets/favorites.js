@@ -242,6 +242,20 @@ function initFavorites(){
  });
  window.addEventListener('ooootd-account-changed',render);
  window.addEventListener('ooootd-lookbook-access-changed',()=>{markCurrent();render();});
+ function preview(action){
+  const current=data.current();
+  if(!current)return {error:'지금 룩북에 표시된 코디가 없어요. 먼저 코디를 추천받아 주세요.'};
+  const owner=current.items.some(item=>item.owned)?current.owner:null;
+  const key=JSON.stringify([outfitFavoriteKey(current.items,owner),current.title]);
+  if(action==='lookbookItems'){
+   const items=data.visibleLookbookItems();
+   if(!items.length)return {error:'현재 룩북에 담을 수 있는 상품이나 옷이 없어요.'};
+   const ids=items.map(item=>item.category+':'+(item.isOwned?'closet:':'catalog:')+item.id);
+   return {action,key:JSON.stringify([key,ids]),label:current.title,count:items.length,
+    items:items.map(item=>item.name||categories[item.category])};
+  }
+  return {action,key,label:current.title,count:1};
+ }
  function addLookbookItems(){
   const selected=data.visibleLookbookItems();
   const result=saveLookbookItems(storage,readFavorites(storage),selected,data.owner());
@@ -257,6 +271,7 @@ function initFavorites(){
   outfitChanged:markCurrent,catalogChanged(){markProductRecords();render()},open:render,
   refreshProductRecords:markProductRecords,
   searchProducts:query=>findFavoriteProducts(data.catalog(),query),
+  preview,
   addLookbookItems,
   addCurrent(){
    const current=data.current();

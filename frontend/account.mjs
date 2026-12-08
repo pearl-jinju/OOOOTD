@@ -60,7 +60,7 @@ export function connectAccount(auth, onSessionChange) {
   }
   showUser(null);
   login.focus();
-  onSessionChange();
+  onSessionChange(null);
  });
 
  busy(true);
@@ -68,7 +68,7 @@ export function connectAccount(auth, onSessionChange) {
   if (result.error) throw Error();
   const user = result.data?.user;
   showUser(user);
-  if (user) onSessionChange();
+  onSessionChange(user??null);
  }).catch(() => {
   status.textContent = '로그인 상태를 불러오지 못했습니다.';
  }).finally(() => busy(false));

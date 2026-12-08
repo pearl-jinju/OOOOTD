@@ -154,3 +154,10 @@
 .admin-member-pagination { display:flex; gap:8px; margin-block:10px 18px; }
 .admin-button:disabled { opacity:.5; cursor:default; }
 .admin-view [role="status"]:empty { display:none; }
+
+.course-check-body section { padding-block: 12px; border-bottom: 1px solid #dbe2ed; }
+.course-check-body h3, .course-check-body h4 { margin-block: 6px; }
+.course-memo { display: grid; gap: 8px; }
+.course-memo label, .course-card { display: grid; gap: 6px; }
+.course-memo textarea { width: 100%; resize: vertical; }
+.course-card { padding: 10px; margin-block: 8px; border: 1px solid #dbe2ed; border-radius: 8px; }

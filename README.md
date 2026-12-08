@@ -11,7 +11,7 @@ Render hosts the static frontend. Neon hosts Postgres, the API Function, private
 - `device_claims`: one-use, 15-minute browser transfer links. URL fragments are removed after exchange.
 - `agent_runs`: catalog refresh status and counts, with no personal sizes or photos.
 
-This release uses a browser-specific identity without requiring email. Clearing browser data loses the connection to that identity; cross-device account login is future work. New browsers receive empty closets.
+Guests can try recommendations with a browser-specific identity. Google sign-in connects member settings to the account. New guest browsers begin with an empty closet.
 
 ## Behavior
 
@@ -77,7 +77,7 @@ Schema: `db/001_initial.sql`. Infrastructure: `neon.ts`. Project and branch IDs:
 
 ## AI 코디 채팅
 
-홈의 **AI 코디 채팅**은 메시지의 조건을 추출한 뒤 기존 룩북을 갱신합니다. 선택한 날짜·지역·용도·옷 범위와 색상, 의상 포함·제외, 예산은 대화 중 이어집니다. 대화 초기화와 옷장 전환 시 이전 대화가 지워집니다.
+홈의 **AI 코디 채팅**은 메시지의 조건을 추출한 뒤 기존 룩북을 갱신합니다. 선택한 날짜·지역·용도·옷 범위와 색상, 의상 포함·제외, 예산은 대화 중 이어집니다. 기본 상태에서는 최근 대화가 화면에만 남습니다. 채팅에서 기록을 켜면 같은 브라우저에서 계정과 옷장을 구분해 대화와 사용 횟수를 복원합니다. 언제든지 기록을 지우거나 끌 수 있습니다.
 
 - `GET /weather?city=Seoul`은 인증 없이 관측값과 일별 예보를 반환합니다. 화면에서 오늘 또는 내일 값을 선택합니다. 조회 실패 시 임시 15°C를 명시합니다.
 - `GET /closet`의 의상은 기존 Bearer 세션의 소유자로 제한됩니다. 추천과 유사 코디는 홈페이지의 기존 룩북 엔진에서 실행합니다. 채팅의 **내 옷만** 모드는 부족한 부위를 상품으로 채우지 않습니다.
@@ -123,3 +123,42 @@ Render는 정적 화면을 호스팅하고 채팅 API는 기존 **Neon Functions
 추천의상의 **최대 가격**에 직접 숫자를 넣거나 챗봇에 “7만 원 이하 상품 검색해 줘”라고 하면 그 금액을 넘지 않는 수집가의 실제 카탈로그 상품을 검색합니다. 검색 결과에서 같은 금액을 적용한 추천의상 목록을 열 수 있습니다.
 
 상품 검색과 코디 가격 조건은 최저가, 최고가 또는 가격 구간을 지원합니다. “3만 원 이상”, “3만 원 초과”, “3만~5만 원 사이”, “5만 원대”, “딱 4만 원”을 구분하며, 추천의상 화면에서 최저 가격과 최고 가격을 직접 입력할 수 있습니다.
+
+## 강의 02~08 반영 및 시연
+
+| 강의 | OOOOTD에서 확인하는 곳 |
+| --- | --- |
+| 02 대화와 API | [공개 대화 실습](https://ooootd.onrender.com/pbl/dialogue/) · 질문 예시, 대화·사용 이력 분리, 카탈로그 조건 해석 API 응답과 출처 |
+| 03 의미 검색 | [공개 상품 검색](https://ooootd.onrender.com/pbl/) · 한국어·영어 임베딩으로 공개 자료를 검색하고 상위 3건의 출처와 점수를 확인합니다. 확인된 정보로 답을 만들고, 같은 근거가 포함된 AI 질문을 복사할 수 있습니다. |
+| 04 권한과 기록 | 관리자 → 예보 권한 검증. 서버가 Google 세션과 관리자 권한을 검증한 뒤 제공자에 접근합니다. 개발 대역에서 A 허용 1회, B 차단 0회, A 실패 1회였으며, 실행 ID로 판정·호출 횟수를 대응합니다. 위치와 날짜 설정은 계정별입니다. |
+| 05 사용자 승인 | AI 코디 채팅으로 찜을 요청하면 대상과 작업을 먼저 표시합니다. 사용자가 승인하면 찜에 반영되고, 취소하면 쓰기 0회입니다. |
+| 06 보고서 검토 | 관리자 → 운영 점검 → 보고서 수치 검토. 성공 건수를 같은 기간 원본 실행에서 다시 집계하고, 검토 이력과 사용 중인 성공 보고서를 각각 조회합니다. |
+| 07 자체 MCP | 운영 점검에서 내보낸 실행 기록을 로컬 MCP 도구 3개로 조회하고, 근거 실행을 선택해 사실·미확인·다음 조치를 승인 저장합니다. |
+| 08 운영 자동화 | 관리자 → 운영 점검 → 확인할 일. Neon이 매시 25분에 점검합니다. 실행 실패와 보고서 이후 새 기록 3건 이상을 카드로 묶고, 2시간 동안 새 점검이 없으면 멈춤으로 표시합니다. 카드를 닫을 때 조치를 기록합니다. |
+
+[공개 HTML 발표](https://ooootd.onrender.com/presentation/)에서 시스템 구조와 핵심 사용 흐름을 소개합니다.
+
+### 읽기 전용 로컬 MCP
+
+관리자 → 운영 점검에서 **로컬 MCP용 기록 내려받기**를 누른 다음 MCP 클라이언트에 프로젝트 폴더의 `scripts/course-mcp.mjs`와 내려받은 파일 경로를 지정합니다.
+
+```json
+{
+  "mcpServers": {
+    "ooootd-runs": {
+      "command": "node",
+      "args": ["/absolute/project/scripts/course-mcp.mjs", "/absolute/export/ooootd-runs.json"]
+    }
+  }
+}
+```
+
+- `get_recent_runs`는 최근 실행 상태, `get_records`는 수집·확장·정리 실행, `get_last_report`는 마지막 성공 보고서를 반환합니다. 최신 기록을 읽으려면 실행 파일을 새로 내려받아 서버를 다시 시작합니다.
+- 실행 ID, 종류, 상태, 시간과 수치가 포함됩니다. 데이터베이스 접속과 운영 API 자격 증명 없이 실행됩니다.
+- `node --test tests/course-mcp.test.mjs`에서 실제 자식 MCP 프로세스의 초기화, 도구 목록, 세 도구 응답과 입력 검증을 재현할 수 있습니다.
+
+개발은 [OOOOTD 작업 지침](.agents/skills/ooootd-safe-changes/SKILL.md)을 따릅니다. 개발 DB에서 `db/012_weather_preferences.sql`과 `db/013_course_operations.sql`을 적용하고 `npm test` 및 `npm run test:outfits`를 실행한 뒤 운영에 적용합니다.
+
+### n8n으로 같은 실행 기록 실습
+
+[scripts/examples/ooootd-n8n-operations.json](scripts/examples/ooootd-n8n-operations.json)을 n8n에 가져옵니다. 첫 노드가 읽는 경로에 [예시 JSON](scripts/examples/ooootd-course-operations.example.json)이나 관리자 화면에서 내려받은 JSON을 둡니다. 기본 경로는 `/home/node/.n8n-files/ooootd-course-operations.json`입니다. 수동 실행은 최근 상태를 보여 주며, 예약 실행은 공개 후 매시 35분에 새 실패와 추가 기록을 확인합니다. 예약 상태를 재현하려면 n8n에서 워크플로를 게시한 뒤 새 실행 기록을 내보냅니다. `node --test tests/course-n8n.test.mjs`는 가져오기 JSON과 Code 노드 동작을 검증합니다.

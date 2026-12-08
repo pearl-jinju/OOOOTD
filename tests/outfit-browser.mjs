@@ -5,9 +5,12 @@ import {OCCASIONS, appropriate, genderCompatible, outerwearPolicy, suitableWeath
 
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
-const [html, rules, fixture, adminCss, operations, memberAdmin] = await Promise.all([
- read('index.html'), read('assets/outfit-rules-layers.js'), read('tests/fixtures/style-catalog.json').then(JSON.parse),
- read('assets/admin.css'), read('assets/operations.js'), read('assets/member-admin.js'),
+const [html, fixture] = await Promise.all([
+ read('index.html'), read('tests/fixtures/style-catalog.json').then(JSON.parse),
+]);
+const allowedAssets = new Set([
+ 'outfit-rules-layers.js','admin.css','operations.js','member-admin.js','automation-report.js',
+ 'site-launch.js','weather-verification.js','course-operations.js',
 ]);
 const origin = 'https://outfit-check.test';
 const channel = process.env.OOOOTD_TEST_BROWSER_CHANNEL;
@@ -17,32 +20,52 @@ const core = ['top','bottom','shoes'];
 const errors = [];
 const memberId = '11111111-1111-1111-1111-111111111111';
 const observedFilters = [];
+const verificationRuns = [];
+const courseActions=[];
+const reportRun={id:'12',kind:'catalog_daily_report',status:'success',time:'2026-12-08T00:00:00Z',succeeded:2};
+const courseData={runs:[reportRun],lastReport:reportRun,records:[],reviews:[],memos:[],cards:[],heartbeat:null};
 
 try {
  const page = await browser.newPage({viewport:{width:1280,height:900}});
  page.on('pageerror', error => errors.push(error.message));
- await page.route('**/*', route => {
+ await page.route('**/*', async route => {
   const url = new URL(route.request().url());
-  if (url.origin === origin && url.pathname === '/') return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
-  if (url.origin === origin && url.pathname === '/assets/outfit-rules-layers.js') {
-   return route.fulfill({contentType:'text/javascript; charset=utf-8',body:rules});
+  if (url.origin !== origin) return route.abort();
+  if (url.pathname === '/') return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  const asset=url.pathname.slice('/assets/'.length);
+  if (url.pathname.startsWith('/assets/') && allowedAssets.has(asset)) {
+   const contentType=asset.endsWith('.css') ? 'text/css' : 'text/javascript';
+   return route.fulfill({contentType:contentType+'; charset=utf-8',body:await read('assets/'+asset)});
   }
-  if (url.origin === origin && url.pathname === '/assets/admin.css') {
-   return route.fulfill({contentType:'text/css; charset=utf-8',body:adminCss});
+  if (url.pathname === '/cloud-config.json') return route.fulfill({json:{apiUrl:origin}});
+  if (['/site/activity','/member/activity'].includes(url.pathname)) {
+   return route.fulfill({json:{admin:true,canManageRoles:true}});
   }
-  if (url.origin === origin && url.pathname === '/assets/operations.js') {
-   return route.fulfill({contentType:'text/javascript; charset=utf-8',body:operations});
+  if (url.pathname === '/weather/verification') {
+   const runId=url.searchParams.get('run');
+   verificationRuns.push(runId);
+   return route.fulfill({json:{audit:{
+    runId,time:'2026-11-20T00:00:00Z',accountAlias:'admin',
+    action:'weather_provider_verification',decision:'allowed',providerCalls:1,
+   }}});
   }
-  if (url.origin === origin && url.pathname === '/assets/member-admin.js') {
-   return route.fulfill({contentType:'text/javascript; charset=utf-8',body:memberAdmin});
+  if (url.pathname === '/admin/course-operations') {
+   if(route.request().method()==='POST'){
+    const command=route.request().postDataJSON();
+    courseActions.push(command.action);
+    if(command.action==='review')courseData.reviews.push({run_id:'12',proposed:command.proposed,actual:2,verified:command.proposed===2,reviewed_at:reportRun.time});
+    if(command.action==='memo')courseData.memos.push({run_id:'12',fact:command.fact,unknown:command.unknown,next_check:command.nextCheck,saved_at:reportRun.time});
+    if(command.action==='scan')courseData.cards.push({card_key:'failed:11',run_id:'11',category:'failed_run',opened_at:reportRun.time});
+    if(command.action==='close')Object.assign(courseData.cards[0],{resolution:command.resolution,closed_at:reportRun.time});
+    return route.fulfill({json:{}});
+   }
+   return route.fulfill({json:courseData});
   }
-  if (url.origin === origin && ['/site/activity','/member/activity'].includes(url.pathname)) {
-   return route.fulfill({json:{admin:true}});
-  }
-  if (url.origin === origin && url.pathname === '/admin/operations') {
+  if (url.pathname === '/admin/operations') {
    observedFilters.push(url.searchParams.get('member'));
    return route.fulfill({json:{
     traffic:[{requests:15,method:'GET',route:'/weather'}],runs:[],catalog:[{category:'outer',products:4}],
+    canManageRoles:true,
     members:[{id:memberId,name:'테스트 회원',member:'te***@example.invalid'}],
     memberLogins:[],visits:[],searches:[],
     closetActivity:[{member:'te***@example.invalid',action:'added',category:'outer',garment_name:'검증용 코트',created_at:'2026-11-20T00:00:00Z'}],
@@ -52,6 +75,7 @@ try {
   return route.abort();
  });
  await page.goto(origin);
+ await page.locator('#account-guest').click();
  await page.evaluate(items => window.applyPublicCatalog(items), fixture);
 
  const verify = async ({occasion, gender, temp}) => {
@@ -135,6 +159,11 @@ try {
  await dialog.locator('#operations-metric-requests').waitFor({state:'visible'});
  assert.equal(await dialog.locator('#operations-metric-requests').textContent(),'15');
  assert(await dialog.locator('#operations-member-select').isHidden());
+ await dialog.getByRole('button',{name:'실제 제공자 확인'}).click();
+ await dialog.getByText(/허용 · 호출 1회/).waitFor({state:'visible'});
+ assert.equal(verificationRuns.length,1);
+ assert.match(verificationRuns[0],/^[0-9a-f-]{36}$/);
+ assert.match(await dialog.getByText(/허용 · 호출 1회/).textContent(),new RegExp(verificationRuns[0]));
  await dialog.getByRole('button',{name:'옷장 변경'}).click();
  await dialog.locator('#operations-member-select').selectOption(memberId);
  await dialog.getByText('검증용 코트',{exact:true}).waitFor({state:'visible'});
@@ -143,10 +172,27 @@ try {
  assert(await dialog.locator('[data-operations-view="closet"]').isHidden());
  assert.equal(await dialog.locator('#operations-member-select').inputValue(),memberId);
  await page.setViewportSize({width:390,height:844});
+ await dialog.getByRole('button',{name:'운영 점검',exact:true}).click();
+ const course=page.locator('#course-dialog');
+ await course.getByText(/성공 건수 2/).waitFor({state:'visible'});
+ await course.locator('#course-review-input').fill('7');
+ await course.getByRole('button',{name:'원본과 비교'}).click();
+ await course.getByText(/초안 7 \/ 원본 2/).waitFor({state:'visible'});
+ await course.locator('#course-unknown').fill('기록이 늦게 도착한 이유');
+ await course.locator('#course-next').fill('다음 수집 점검');
+ await course.getByRole('button',{name:'메모 승인 및 저장'}).click();
+ await course.getByText('근거 실행 아래 조사 메모를 저장했어요.').waitFor({state:'visible'});
+ await course.getByRole('button',{name:'지금 점검'}).click();
+ await course.getByText('실행 실패 #11').waitFor({state:'visible'});
+ await course.getByRole('textbox',{name:'조치',exact:true}).fill('다음 수집 정상 확인');
+ await course.getByRole('button',{name:'카드 닫기'}).click();
+ await course.getByText(/다음 수집 정상 확인/).waitFor({state:'visible'});
+ assert.deepEqual(courseActions,['review','memo','scan','close']);
+ await course.getByRole('button',{name:'닫기',exact:true}).click();
  await dialog.getByRole('button',{name:'사이트로 돌아가기'}).click();
  assert(await dialog.isHidden());
  assert.deepEqual(errors,[]);
- console.log('PASS: 40 outfit scenarios, garment pinning, and interview base-layer regression.');
+ console.log('PASS: 40 outfit scenarios, garment pinning, interview base layers, admin views, weather verification receipt and report/memo/alert actions.');
 } finally {
  await browser.close();
 }

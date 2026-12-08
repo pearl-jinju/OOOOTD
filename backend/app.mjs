@@ -1,6 +1,8 @@
 import {CLOTHING_COLORS} from '../shared/colors.mjs';
 import {createChatHandler} from './chat.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
+import {requestForecast,verifyWeatherProvider} from './weather-verification.mjs';
+import {weatherPreferences} from './weather-preferences.mjs';
 import {gzipSync} from 'node:zlib';
 import {OCCASIONS as OUTFIT_TYPES} from '../shared/outfits.mjs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
@@ -77,6 +79,9 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
     if(!parsed.ok||parsed.invocation.type!=='schedule')return reply({error:'Unauthorized trigger'},401);
     const result=await refreshCatalog(pool);catalogCache=null;return reply(result);
    }
+   if(path==='/weather/verification'&&request.method==='POST'){
+    return await verifyWeatherProvider(request,{resolveSession,pool,weatherFetch,writeWeatherAudit,reply});
+   }
    if(path==='/weather'&&request.method==='GET'){
     let providerCalls=0;
     const finish=(decision,body,status=200)=>{
@@ -87,13 +92,10 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
     if(!Object.hasOwn(WEATHER_CITIES,city))return finish('invalid_city',{error:'Unknown city'},400);
     const cached=weatherCache.get(city);
     if(cached&&Date.now()-cached.time<600000)return finish('allowed_cached',cached.data);
-    const {lat,lon}=WEATHER_CITIES[city];
     let data;
     try{
      providerCalls++;
-     const response=await weatherFetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current_weather=true&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&forecast_days=2&timezone=Asia%2FSeoul',{signal:AbortSignal.timeout(10000)});
-     if(!response.ok)return finish('provider_failed',{error:'Forecast unavailable'},502);
-     data=await response.json();
+     data=await requestForecast(city,weatherFetch);
     }catch{return finish('provider_failed',{error:'Forecast unavailable'},502)}
     weatherCache.set(city,{time:Date.now(),data});
     return finish('allowed',data);
@@ -126,6 +128,9 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
     return reply({token,userId},201);
    }
    const {userId,role}=await resolveSession(request);
+   if(path==='/member/weather-preferences'&&['GET','PUT'].includes(request.method)){
+    return await weatherPreferences(request,{userId,role,owned,reply});
+   }
    if(!userId)return reply({error:'로그인이 필요합니다.'},401);
    if(request.method==='POST'&&(path==='/chat/interpret'||path==='/chat/transcribe'))return await chat(request,path,userId,reply);
    if(path==='/catalog/expand'&&request.method==='POST'){

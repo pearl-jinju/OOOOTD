@@ -818,7 +818,7 @@
       .about-diagram li + li::before { content: "\2193"; left: 11px; top: -13px; transform: none; line-height: 12px; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/admin.css?v=presentation-launch">
+  <link rel="stylesheet" href="/assets/admin.css?v=course-operations">
   <link rel="stylesheet" href="/assets/home.css?v=lookbook-first">
   <link rel="stylesheet" href="/assets/lookbook-workspace.css">
   <link rel="stylesheet" href="/assets/lookbook-purchases.css">
@@ -873,12 +873,53 @@
       <div class="presentation-footer"><a href="/presentation/" target="_blank" rel="noopener">공개 발표 보기</a><button id="presentation-stop" type="button" class="admin-button">발표 종료</button></div>
     </dialog>
 
+    <dialog class="operations-panel" id="course-dialog" aria-labelledby="course-title">
+      <header class="admin-header">
+        <h2 id="course-title">운영 점검</h2>
+        <form method="dialog"><button class="admin-button" type="submit">닫기</button></form>
+      </header>
+      <div class="admin-body course-check-body">
+        <button class="admin-button" id="course-refresh" type="button">새로고침</button>
+        <p id="course-status" role="status"></p>
+        <div id="course-content" hidden>
+          <section>
+            <h3>보고서 수치 검토</h3>
+            <p id="course-report"></p>
+            <form id="course-review-form" class="admin-members-search" hidden>
+              <label>초안의 성공 건수 <input id="course-review-input" type="number" min="0" max="2147483647" step="1" required></label>
+              <button class="admin-button" type="submit">원본과 비교</button>
+            </form>
+            <ul id="course-mismatch"></ul>
+          </section>
+          <section>
+            <h3>실행 기록과 조사 메모</h3>
+            <button class="admin-button" id="course-export" type="button">로컬 MCP용 기록 내려받기</button>
+            <form id="course-memo-form" class="course-memo">
+              <label>근거 실행 <select id="course-run"></select></label>
+              <label>확인한 사실 <textarea id="course-fact" maxlength="400" required></textarea></label>
+              <label>모르는 점 <textarea id="course-unknown" maxlength="250" required></textarea></label>
+              <label>다음에 확인할 것 <textarea id="course-next" maxlength="250" required></textarea></label>
+              <button class="admin-button" id="course-memo-save" type="submit">메모 승인 및 저장</button>
+              <span id="course-memo-time"></span>
+            </form>
+          </section>
+          <section>
+            <h3>확인할 일</h3>
+            <p id="course-heartbeat"></p>
+            <button class="admin-button" id="course-scan" type="button">지금 점검</button>
+            <div id="course-cards"></div>
+          </section>
+        </div>
+      </div>
+    </dialog>
+
     <dialog class="operations-panel" id="operations" aria-labelledby="operations-title">
       <header class="admin-header">
         <div class="admin-heading">
           <strong>OOOOTD</strong><h2 id="operations-title">관리 콘솔</h2>
         </div>
         <div class="admin-header-actions">
+          <button class="admin-button" id="course-open" type="button" aria-haspopup="dialog" aria-controls="course-dialog" hidden>운영 점검</button>
           <button class="admin-button admin-presentation-button" id="presentation-launch" type="button" aria-haspopup="dialog" aria-controls="presentation-controls" hidden>발표 모드</button>
           <form method="dialog"><button class="admin-button" type="submit">사이트로 돌아가기</button></form>
         </div>
@@ -1056,6 +1097,14 @@
         </div>
       </form>
       <p id="outfit-chat-status" role="status"></p>
+      <details class="outfit-chat-privacy">
+        <summary>브라우저에 대화 저장</summary>
+        <p>켜면 이 옷장과 계정의 최근 대화 16개와 보낸 요청 건수가 이 브라우저에 저장돼요. 초기화하거나 저장을 끄면 기록을 지워요.</p>
+        <div class="outfit-chat-actions">
+          <button type="button" id="outfit-chat-save" aria-pressed="false" aria-describedby="outfit-chat-storage-status" disabled>대화 저장 사용</button>
+        </div>
+        <p id="outfit-chat-storage-status" role="status">옷장과 계정 상태를 확인하면 저장할 수 있어요.</p>
+      </details>
     </div>
   </details>
       </div>
@@ -2893,9 +2942,9 @@
       fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=guest-presentation"></script>
+  <script type="module" src="/assets/cloud.js?v=course-operations"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=guest-preview"></script>
-  <script type="module" src="/assets/favorites.js?v=guest-preview"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=course-history"></script>
+  <script type="module" src="/assets/favorites.js?v=course-approval"></script>
 </body>
 </html>

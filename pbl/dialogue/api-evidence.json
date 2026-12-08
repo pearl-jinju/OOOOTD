@@ -1,0 +1,14 @@
+{
+  "verifiedAt": "2026-12-08T01:05:55.474Z",
+  "operation": "POST /chat/interpret",
+  "question": "3만~5만 원 사이 검정 로퍼 찾아줘",
+  "httpStatus": 200,
+  "source": "local",
+  "result": {
+    "action": "shop",
+    "category": "shoes",
+    "searchQuery": "로퍼",
+    "minBudget": 30000,
+    "budget": 50000
+  }
+}

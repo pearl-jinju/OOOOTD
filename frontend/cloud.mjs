@@ -2,6 +2,7 @@ import {connectOperations,memberApiHeaders} from '../assets/operations.js';
 import {createAuthClient} from '@neon/auth';
 import {connectAccount} from './account.mjs';
 import {connectWeatherLocation} from './weather-location.mjs';
+import {connectWeatherPreferences,createWeatherPreferenceRequest} from './weather-preferences.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {connectPresentation} from './presentation-control.mjs';
 import {analyzeGarmentPhoto} from './photo-analysis.mjs';
@@ -47,12 +48,50 @@ window.cloudFetchWeather=async city=>{
  return response.json();
 };
 window.setWeatherCities(WEATHER_CITIES);
+const citySelect = $('city-select'), daySelect = $('forecast-day');
+const weatherSettingsStatus = document.createElement('span');
+weatherSettingsStatus.className = 'weather-location-status';
+weatherSettingsStatus.setAttribute('role','status');
+weatherSettingsStatus.hidden = true;
+$('weather-location-status').after(weatherSettingsStatus);
+const weatherPreferences = auth ? connectWeatherPreferences({
+ city:citySelect,day:daySelect,
+ request:createWeatherPreferenceRequest(auth,config.apiUrl),
+ apply({city,day}) {
+  if (city) {
+   window.cancelAutomaticLocation?.();
+   if (citySelect.value !== city) {
+    citySelect.value = city;
+    window.changeCity(city);
+   }
+  }
+  if (day && daySelect.value !== day) {
+   daySelect.value = day;
+   window.changeForecastDay(day);
+  }
+ },
+ showStatus(message) {
+  weatherSettingsStatus.textContent = message;
+  weatherSettingsStatus.hidden = !message;
+ },
+}) : null;
 window.cancelAutomaticLocation=connectWeatherLocation({
- select:$('city-select'),button:$('weather-use-location'),status:$('weather-location-status'),onCity:window.changeCity,
+ select:citySelect,button:$('weather-use-location'),status:$('weather-location-status'),
+ onCity(city,{explicit}) {
+  window.changeCity(city);
+  if (explicit) weatherPreferences?.saveCity(city);
+  else weatherPreferences?.rememberGuestCity(city);
+ },
 });
 const presentation=connectPresentation(config.apiUrl);
 const refreshOperations=auth ? connectOperations(auth,config.apiUrl,presentation) : null;
-connectAccount(auth,()=>{window.fetchLiveWeather(); refreshOperations?.();});
+connectAccount(auth,user=>{
+ window.ooootdChatAccount=user?.id??null;
+ window.ooootdSetChatAccount?.();
+ void weatherPreferences?.setAccount(user);
+ window.fetchLiveWeather();
+ refreshOperations?.();
+});
 async function loadCloset(){
  const gen=epoch,data=await api('/closet');
  if(gen===epoch)window.applyCloudCloset(data.items,session.userId);
