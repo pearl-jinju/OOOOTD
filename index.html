@@ -348,7 +348,7 @@
     .lookbook-item.is-preview-locked .outfit-pin { visibility: hidden; }
     .outfit-pin-status { margin-block-start: 8px; color: var(--text-muted); font-size: .8rem; }
     .outfit-pin-status:empty { display: none; }
-    .lookbook-preview-login {
+    .lookbook-preview-guest {
       position: absolute;
       inset: 0;
       z-index: 4;
@@ -359,7 +359,7 @@
       background: transparent;
       cursor: pointer;
     }
-    .lookbook-preview-login span {
+    .lookbook-preview-guest span {
       padding: 6px 9px;
       border-radius: 6px;
       background: #162033;
@@ -367,10 +367,10 @@
       font-size: .8rem;
       opacity: 0;
     }
-    .lookbook-preview-login:hover span,
-    .lookbook-preview-login:focus-visible span { opacity: 1; }
+    .lookbook-preview-guest:hover span,
+    .lookbook-preview-guest:focus-visible span { opacity: 1; }
     @media (hover: none) {
-      .lookbook-preview-login span { opacity: 1; }
+      .lookbook-preview-guest span { opacity: 1; }
     }
     .lookbook-item.is-preview-locked img { filter: blur(14px); }
     .lookbook-item.is-preview-locked .lookbook-price,
@@ -744,6 +744,8 @@
       margin-block-end: 18px;
     }
     .home-account-nav button:disabled { opacity: .55; cursor: wait; }
+    .home-account-nav #account-guest { padding-inline: 11px; border: 1px solid #cfc4ea; border-radius: 8px; }
+    .home-account-nav #account-guest[aria-pressed="true"] { background: #eee6fa; border-color: #8e73c4; }
     .home-account p { margin-block-start: 8px; color: var(--text-muted); font-size: .85rem; }
     .home-account p:empty { display: none; }
     @media (max-width: 600px) {
@@ -816,7 +818,7 @@
       .about-diagram li + li::before { content: "\2193"; left: 11px; top: -13px; transform: none; line-height: 12px; }
     }
   </style>
-  <link rel="stylesheet" href="/assets/admin.css?v=automation-reports">
+  <link rel="stylesheet" href="/assets/admin.css?v=presentation-launch">
   <link rel="stylesheet" href="/assets/home.css?v=lookbook-first">
   <link rel="stylesheet" href="/assets/lookbook-workspace.css">
   <link rel="stylesheet" href="/assets/lookbook-purchases.css">
@@ -834,6 +836,7 @@
     <header class="home-heading">
       <div class="home-account" id="account-panel">
         <div class="home-account-nav" role="group" aria-label="계정">
+          <button id="account-guest" type="button" aria-pressed="false" aria-describedby="account-guest-status">게스트 모드</button>
           <button id="account-login" type="button" aria-describedby="account-status" disabled>Google로 계속하기</button>
           <button id="account-menu" type="button" aria-controls="account-content" aria-expanded="false" hidden>내 계정</button>
         </div>
@@ -843,6 +846,7 @@
           <p id="operations-account-status" role="status"></p>
         </div>
         <p id="account-status" role="status" aria-live="polite"></p>
+        <p id="account-guest-status" role="status"></p>
       </div>
       <div class="home-brand">
         <span class="home-brand-icon"><i class="fa-solid fa-shirt" aria-hidden="true"></i></span>
@@ -874,7 +878,10 @@
         <div class="admin-heading">
           <strong>OOOOTD</strong><h2 id="operations-title">관리 콘솔</h2>
         </div>
-        <form method="dialog"><button class="admin-button" type="submit">사이트로 돌아가기</button></form>
+        <div class="admin-header-actions">
+          <button class="admin-button admin-presentation-button" id="presentation-launch" type="button" aria-haspopup="dialog" aria-controls="presentation-controls" hidden>발표 모드</button>
+          <form method="dialog"><button class="admin-button" type="submit">사이트로 돌아가기</button></form>
+        </div>
       </header>
       <div class="admin-layout">
         <nav class="admin-nav" aria-label="관리 메뉴">
@@ -886,7 +893,6 @@
           <button type="button" data-operations-section="searches">상품 검색</button>
           <button type="button" data-operations-section="closet">옷장 변경</button>
           <button type="button" data-operations-section="members" hidden>회원 관리</button>
-          <button id="presentation-launch" type="button" aria-haspopup="dialog" aria-controls="presentation-controls" hidden>발표 모드</button>
           <h3>시스템</h3>
           <button type="button" data-operations-section="catalog">카탈로그</button>
           <button type="button" data-operations-section="traffic">API 요청</button>
@@ -1144,7 +1150,7 @@
           </div>
           <div class="fitting-room-card">
             <div class="fitting-room-title">
-              <span><i class="fa-solid fa-images" style="color: var(--accent);"></i> <span id="lookbook-day-title">오늘의 룩북</span> <span id="lookbook-ownership" class="owned-badge">내 옷!</span></span>
+              <span><i class="fa-solid fa-images" style="color: var(--accent);"></i> <span id="lookbook-day-title" tabindex="-1">오늘의 룩북</span> <span id="lookbook-ownership" class="owned-badge">내 옷!</span></span>
               <div>
                 <span id="gender-indicator-badge" class="badge" style="background:#4338ca; color:#fff; margin-right:4px;">남성</span>
                 <span id="occasion-indicator-badge" class="badge">일상생활용</span>
@@ -1180,8 +1186,8 @@
                 <button class="lookbook-product-toggle" id="lookbook-toggle-bottom" type="button" aria-controls="lookbook-info-bottom" aria-expanded="false" data-html2canvas-ignore="true" hidden></button>
                 <span class="lookbook-price" id="lookbook-price-bottom" hidden></span>
                 <div class="lookbook-product-info" id="lookbook-info-bottom" data-html2canvas-ignore="true" hidden></div>
-                <button class="lookbook-preview-login" type="button" aria-controls="account-panel" hidden>
-                  <span>로그인하여 오늘의 룩을 확인하세요</span>
+                <button class="lookbook-preview-guest" type="button" aria-controls="account-guest" hidden>
+                  <span>게스트로 전체 룩북 보기</span>
                 </button>
               </div>
               <div class="lookbook-item" id="lookbook-shoes">
@@ -1191,8 +1197,8 @@
                 <button class="lookbook-product-toggle" id="lookbook-toggle-shoes" type="button" aria-controls="lookbook-info-shoes" aria-expanded="false" data-html2canvas-ignore="true" hidden></button>
                 <span class="lookbook-price" id="lookbook-price-shoes" hidden></span>
                 <div class="lookbook-product-info" id="lookbook-info-shoes" data-html2canvas-ignore="true" hidden></div>
-                <button class="lookbook-preview-login" type="button" aria-controls="account-panel" hidden>
-                  <span>로그인하여 오늘의 룩을 확인하세요</span>
+                <button class="lookbook-preview-guest" type="button" aria-controls="account-guest" hidden>
+                  <span>게스트로 전체 룩북 보기</span>
                 </button>
               </div>
             </div>
@@ -1306,7 +1312,7 @@
           <h3 id="about-account">계정은 어떻게 관리하나요?</h3>
           <ol>
             <li>Google 계정으로 로그인하면 첫 방문 시 회원가입도 함께 진행돼요.</li>
-            <li>로그인하면 오늘의 룩북 전체를 볼 수 있고, 내 계정에서 로그아웃할 수 있어요.</li>
+            <li>게스트 모드로 오늘의 룩북, 코디 채팅, 옷 사진 등록, 찜을 로그인 없이 체험할 수 있어요.</li>
             <li>내 옷장은 브라우저에 연결돼요. 다른 기기에서 이어 쓰려면 옷장 연결 링크를 이용하세요.</li>
             <li>관리자 계정은 로그인 후 내 계정의 관리자 기능에서 운영 통계와 수집 이력을 확인할 수 있어요.</li>
           </ol>
@@ -1413,6 +1419,9 @@
 
     let currentCity = 'Seoul';
     let forecastDay = 'today';
+    const GUEST_MODE_KEY = 'ooootd_guest_mode';
+    let guestMode = false;
+    try { guestMode = sessionStorage.getItem(GUEST_MODE_KEY) === '1'; } catch {}
     let weatherRequestId = 0;
     let currentWeather = { temp: 15, code: 0, isDay: 1, isFallback: true };
     let closetItems = [];
@@ -1938,7 +1947,7 @@
       displayedAlternative={...scoreOutfit(items,outerPolicy),replacementCategory,triedReplacements,adjustedCategories:categories,beforeEdits,appliedEdits};
       highlightNextChatResult=true;
       renderComboAtCurrentRank();
-      const preview=forecastDay==='today'&&document.getElementById('account-sign-out').hidden;
+      const preview=isLookbookPreview();
       const replacements=changes.map(({category,operation,original,selected})=>{
         const visible=!preview||!['bottom','shoes'].includes(category);
         return {label:chatCategoryLabels[category],operation,previous:visible?original?.name:null,current:visible?selected?.name:null};
@@ -2311,14 +2320,19 @@
     /* ==========================================================
        룩북 및 디테일 카드 렌더링
        ========================================================== */
+    function hasFullLookbookAccess() {
+      return guestMode || !document.getElementById('account-sign-out').hidden;
+    }
+    function isLookbookPreview() {
+      return forecastDay === 'today' && !hasFullLookbookAccess();
+    }
     function syncLookbookPreview() {
-      const signedIn = !document.getElementById('account-sign-out').hidden;
-      const preview = forecastDay === 'today' && !signedIn;
+      const preview = isLookbookPreview();
       for (const category of ['bottom', 'shoes']) {
         const tile = document.getElementById('lookbook-' + category);
         const locked = preview && !tile.hidden;
         tile.classList.toggle('is-preview-locked', locked);
-        tile.querySelector('.lookbook-preview-login').hidden = !locked;
+        tile.querySelector('.lookbook-preview-guest').hidden = !locked;
         document.getElementById('lookbook-toggle-' + category).disabled = locked;
         document.getElementById('outfit-pin-' + category).disabled = locked;
         document.getElementById('board-img-' + category).toggleAttribute('aria-hidden', locked);
@@ -2330,11 +2344,12 @@
       return (displayedAlternative||rankedCombos[currentRankIndex])?.items||[];
     }
     window.ooootdFavoriteData={
+      hasFullLookbookAccess,
       owner:()=>chatClosetOwner,
       closet:()=>closetItems,
       catalog:()=>CATALOG_ITEMS,
       visibleLookbookItems:()=>{
-        const preview=forecastDay==='today'&&document.getElementById('account-sign-out').hidden;
+        const preview=isLookbookPreview();
         return selectedLookbookItems().filter(item=>!preview||!['bottom','shoes'].includes(item.category));
       },
       current:()=>{
@@ -2830,22 +2845,47 @@
       initOccasionDial();
       initLookbookProducts();
       const signOut = document.getElementById('account-sign-out');
+      const guestButton = document.getElementById('account-guest');
+      const guestStatus = document.getElementById('account-guest-status');
+      function showGuestStatus() {
+        guestButton.setAttribute('aria-pressed', String(guestMode));
+        guestStatus.textContent = guestMode && signOut.hidden
+          ? '게스트 체험 중 · 옷장과 찜은 이 브라우저에서 이어서 볼 수 있어요.' : '';
+      }
+      function setGuestMode(active) {
+        guestMode = active;
+        try {
+          if(active)sessionStorage.setItem(GUEST_MODE_KEY, '1');
+          else sessionStorage.removeItem(GUEST_MODE_KEY);
+        } catch {}
+        showGuestStatus();
+        syncLookbookPreview();
+        window.dispatchEvent(new Event('ooootd-lookbook-access-changed'));
+        if(active) {
+          showHomeTab('recommendTab');
+          if(!closetItems.length && requestedRecommendationMode==='owned')selectRecommendationMode('catalog');
+          document.getElementById('recommendTab').scrollIntoView({block:'start'});
+        }
+      }
+      showGuestStatus();
+      guestButton.addEventListener('click', () => setGuestMode(!guestMode));
       let signedIn=!signOut.hidden;
       new MutationObserver(()=>{
         syncLookbookPreview();
         const current=!signOut.hidden;
         if(current!==signedIn){
           signedIn=current;
+          showGuestStatus();
           window.dispatchEvent(new Event('ooootd-account-changed'));
         }
       }).observe(signOut, {
         attributes: true,
         attributeFilter: ['hidden']
       });
-      for (const button of document.querySelectorAll('.lookbook-preview-login')) {
+      for (const button of document.querySelectorAll('.lookbook-preview-guest')) {
         button.addEventListener('click', () => {
-          document.getElementById('account-login').click();
-          document.querySelector('.home-heading').scrollIntoView({block: 'start'});
+          setGuestMode(true);
+          document.getElementById('lookbook-day-title').focus({preventScroll:true});
         });
       }
       syncLookbookPreview();
@@ -2853,9 +2893,9 @@
       fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=live-presentation-location"></script>
+  <script type="module" src="/assets/cloud.js?v=guest-presentation"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
-  <script type="module" src="/assets/outfit-chat.js?v=lookbook-guide"></script>
-  <script type="module" src="/assets/favorites.js?v=lookbook-items"></script>
+  <script type="module" src="/assets/outfit-chat.js?v=guest-preview"></script>
+  <script type="module" src="/assets/favorites.js?v=guest-preview"></script>
 </body>
 </html>

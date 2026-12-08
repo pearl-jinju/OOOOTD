@@ -33,6 +33,13 @@
 .admin-heading strong { color: var(--admin-gold); letter-spacing: .08em; }
 .admin-heading h2 { display: inline-block; margin-inline-start: 10px; font-size: 1rem; font-weight: 550; }
 .admin-header form, .admin-toolbar form { margin: 0; }
+.admin-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.admin-header .admin-presentation-button { background: #fff; border-color: #fff; color: var(--admin-brand); }
+.admin-header .admin-presentation-button:hover { background: #e9f2f8; }
+@media (max-width: 480px) {
+  .admin-header { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .admin-header-actions { justify-content: flex-start; }
+}
 .admin-button {
   display: inline-flex;
   align-items: center;

@@ -60,12 +60,20 @@ export function connectOperations(auth, apiUrl, presentation) {
   if (!session.data?.user) throw Error('Member session required');
   return authorizedRequest(session,path,method,body);
  }
- launchPresentation.addEventListener('click',()=>presentation.open(false));
+ launchPresentation.addEventListener('click',()=>presentation?.open(false));
  const memberAdmin=connectMemberAdmin(operate,async role => {
   panel.close();
   await refresh();
   accountStatus.textContent=role==='manager' ? '중간 관리자 권한으로 변경됐어요.' : '일반 회원 권한으로 변경됐어요.';
  });
+
+ function setAccess(admin, fullAdmin) {
+  open.hidden = !admin;
+  canManageRoles = admin && fullAdmin;
+  manageButton.hidden = !canManageRoles;
+  launchPresentation.hidden = !presentation || !canManageRoles;
+  presentation?.setAdmin(canManageRoles ? operate : null);
+ }
 
  function showView(section) {
   if (section==='members' && !canManageRoles) section='overview';
@@ -165,7 +173,7 @@ export function connectOperations(auth, apiUrl, presentation) {
    const session = await auth.getSession();
    if (current !== revision) return;
    if (!session.data?.user) {
-    presentation.setAdmin(null);
+    setAccess(false, false);
     panel.close();
     return;
    }
@@ -177,6 +185,7 @@ export function connectOperations(auth, apiUrl, presentation) {
    const data = await response.json();
    if (current !== revision) return;
    if (!response.ok) {
+    if (response.status === 401 || response.status === 403) setAccess(false, false);
     if (data.code==='member_traffic_blocked') {
      (loadReport ? status : accountStatus).textContent = data.error;
      return;
@@ -185,15 +194,10 @@ export function connectOperations(auth, apiUrl, presentation) {
     return;
    }
    if (!loadReport) {
-    open.hidden = data.admin !== true;
-    presentation.setAdmin(data.canManageRoles === true ? operate : null);
+    setAccess(data.admin === true, data.canManageRoles === true);
     return;
    }
-   open.hidden = false;
-   canManageRoles = data.canManageRoles === true;
-   manageButton.hidden = !canManageRoles;
-   launchPresentation.hidden = !canManageRoles;
-   presentation.setAdmin(canManageRoles ? operate : null);
+   setAccess(true, data.canManageRoles === true);
    if (selectedView==='members' && !canManageRoles) {
     memberAdmin.reset();
     showView('overview');

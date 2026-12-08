@@ -1,7 +1,7 @@
 export function connectAccount(auth, onSessionChange) {
  const byId = id => document.getElementById('account-' + id);
  if (!byId('panel')) return;
- const login = byId('login'), menu = byId('menu'), content = byId('content');
+ const login = byId('login'), guest = byId('guest'), menu = byId('menu'), content = byId('content');
  const signOut = byId('sign-out'), status = byId('status');
 
  function setMenuOpen(open) {
@@ -11,6 +11,7 @@ export function connectAccount(auth, onSessionChange) {
 
  function showUser(user) {
   login.hidden = Boolean(user);
+  if (guest) guest.hidden = Boolean(user);
   menu.hidden = !user;
   signOut.hidden = !user;
   setMenuOpen(false);

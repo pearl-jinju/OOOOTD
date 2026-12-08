@@ -286,7 +286,7 @@ async function execute(patch,options={}){
     if(operation==='remove')return label+'을(를) 뺐어요.';
     if(operation==='add')return label+'을(를) 추가했어요. '+current;
     return current?label+' · '+previous+' → '+current:
-     label+'을(를) 바꿨어요. 로그인하면 바뀐 의상을 확인할 수 있어요.';
+     label+'을(를) 바꿨어요. 게스트 모드를 켜면 바뀐 의상을 확인할 수 있어요.';
    });
    const row=actions(message([...details,result.budgetLabel].filter(Boolean).join('\n')));
    button(row,'룩북 보기',()=>openTab('recommendTab','lookbook-day-title'));

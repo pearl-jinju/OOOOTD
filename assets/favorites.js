@@ -142,7 +142,7 @@ function initFavorites(){
  }
  function render(){
   const owner=data.owner();
-  const signedIn=!byId('account-sign-out').hidden;
+  const fullAccess=data.hasFullLookbookAccess?.() ?? !byId('account-sign-out').hidden;
   const visible=favorites.filter(item=>item.type==='product'||!item.owner||item.owner===owner);
   count.textContent=String(visible.length);
   if(!tab.classList.contains('active'))return;
@@ -168,11 +168,11 @@ function initFavorites(){
      if(favorite.reportedLiked||favorite.fromLookbook)addRetailerLink(card,favorite);
     }
    }else if(favorite.type==='garment'){
-    const allowed=canShowOutfitItem(favorite,signedIn);
+    const allowed=canShowOutfitItem(favorite,fullAccess);
     const item=allowed?closet.get(favorite.id):null;
     card.append(node('h3',item?.name||categories[favorite.category]));
     if(item)addImage(card,item);
-    card.append(node('p',item?'내 옷 · 룩북에서 담음':allowed?'내 옷 · 상세 정보 없음':'내 옷 · 로그인 후 보기'));
+    card.append(node('p',item?'내 옷 · 룩북에서 담음':allowed?'내 옷 · 상세 정보 없음':'내 옷 · 게스트 모드에서 보기'));
    }else{
     card.append(node('h3',favorite.title));
     const grid=node('ul');
@@ -180,7 +180,7 @@ function initFavorites(){
     for(const ref of favorite.items){
      const tile=node('li');
      const category=categories[ref.category];
-     if(!canShowOutfitItem(ref,signedIn))tile.append(node('p',category+' · 로그인 후 보기'));
+     if(!canShowOutfitItem(ref,fullAccess))tile.append(node('p',category+' · 게스트 모드에서 보기'));
      else{
       const item=(ref.owned?closet:products).get(ref.id);
       if(item)addImage(tile,item);
@@ -241,6 +241,7 @@ function initFavorites(){
   markCurrent();markProductRecords();render();
  });
  window.addEventListener('ooootd-account-changed',render);
+ window.addEventListener('ooootd-lookbook-access-changed',()=>{markCurrent();render();});
  function addLookbookItems(){
   const selected=data.visibleLookbookItems();
   const result=saveLookbookItems(storage,readFavorites(storage),selected,data.owner());
