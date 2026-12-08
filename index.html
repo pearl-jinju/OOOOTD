@@ -884,7 +884,7 @@
   <link rel="stylesheet" href="/assets/mascot-layout.css">
   <link rel="stylesheet" href="/assets/outfit-chat.css?v=inline-reply">
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
-  <link rel="stylesheet" href="/assets/home-lookbook.css?v=only-one">
+  <link rel="stylesheet" href="/assets/home-lookbook.css?v=email-login">
   <link rel="stylesheet" href="/assets/recommendation-guide.css">
   <link rel="stylesheet" href="/assets/presentation-controls.css?v=1">
 </head>
@@ -895,7 +895,7 @@
       <div class="home-account" id="account-panel">
         <div class="home-account-nav" role="group" aria-label="계정">
           <button id="account-guest" type="button" aria-pressed="false" aria-describedby="account-guest-status">게스트 모드</button>
-          <button id="account-login" type="button" aria-describedby="account-status" disabled>Google로 계속하기</button>
+          <button id="account-login" type="button" aria-describedby="account-status" aria-haspopup="dialog" aria-controls="account-login-dialog" disabled>이메일 로그인</button>
           <button id="account-menu" type="button" aria-controls="account-content" aria-expanded="false" hidden>내 계정</button>
         </div>
         <div class="home-account-content" id="account-content" hidden>
@@ -904,6 +904,20 @@
           <p id="operations-account-status" role="status"></p>
         </div>
         <p id="account-status" role="status" aria-live="polite"></p>
+        <dialog class="account-login-dialog" id="account-login-dialog" aria-labelledby="account-login-title">
+          <h2 id="account-login-title">이메일 로그인</h2>
+          <form id="account-form" method="dialog">
+            <label for="account-email">이메일</label>
+            <input id="account-email" name="email" type="email" autocomplete="username" required autofocus>
+            <label for="account-password">비밀번호</label>
+            <input id="account-password" name="password" type="password" autocomplete="current-password" required>
+            <p id="account-login-status" role="status" aria-live="polite"></p>
+            <div class="account-login-actions">
+              <button type="submit" id="account-submit">로그인</button>
+              <button type="submit" value="cancel" formnovalidate>닫기</button>
+            </div>
+          </form>
+        </dialog>
         <p id="account-guest-status" role="status"></p>
       </div>
       <div class="home-brand">
@@ -1477,7 +1491,7 @@
         <section aria-labelledby="about-account">
           <h3 id="about-account">계정은 어떻게 관리하나요?</h3>
           <ol>
-            <li>Google 계정으로 로그인하면 첫 방문 시 회원가입도 함께 진행돼요.</li>
+            <li>기존 계정은 이메일과 비밀번호로 로그인할 수 있어요.</li>
             <li>게스트 모드로 오늘의 룩북, 코디 채팅, 옷 사진 등록, 찜을 로그인 없이 체험할 수 있어요.</li>
             <li>내 옷장은 브라우저에 연결돼요. 다른 기기에서 이어 쓰려면 옷장 연결 링크를 이용하세요.</li>
             <li>관리자 계정은 로그인 후 내 계정의 관리자 기능에서 운영 통계와 수집 이력을 확인할 수 있어요.</li>
@@ -3303,7 +3317,7 @@
       if(!activeOutfitDemo)fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=forecast-range"></script>
+  <script type="module" src="/assets/cloud.js?v=email-login"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
   <script type="module" src="/assets/outfit-chat.js?v=inline-reply"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>

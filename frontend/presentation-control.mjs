@@ -39,7 +39,7 @@ export function connectPresentation(apiUrl){
     setAdmin(null);
     if(controlLink){
      const message=document.getElementById('account-status');
-     if(message)message.textContent='로그인 세션이 만료됐어요. Google로 다시 로그인해 주세요.';
+     if(message)message.textContent='로그인 세션이 만료됐어요. 이메일로 다시 로그인해 주세요.';
      const login=document.getElementById('account-login');
      if(login){
       login.hidden=false;
