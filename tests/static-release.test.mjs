@@ -19,7 +19,7 @@ const writeConfig = (root, config) =>
 test('static deployment includes browser routes and keeps server and transient files private', async context => {
  const fixture = await temporary('ooootd-static-test-');
  context.after(() => rm(fixture, {recursive: true, force: true}));
- for(const entry of ['index.html', 'assets', 'presentation', 'pbl', 'shared']) {
+ for(const entry of ['index.html', 'catalog-fallback.json', 'assets', 'presentation', 'pbl', 'shared']) {
   await cp(join(source, entry), join(fixture, entry), {recursive: true});
  }
  await writeConfig(fixture, readyConfig);
@@ -38,7 +38,7 @@ test('static deployment includes browser routes and keeps server and transient f
  await buildStaticSite(fixture);
  const output = join(fixture, 'dist');
  for(const entry of [
-  'index.html', 'assets/cloud.js', 'assets/otto-wave.webp', 'assets/presentation-public.js',
+  'index.html', 'catalog-fallback.json', 'assets/cloud.js', 'assets/otto-wave.webp', 'assets/presentation-public.js',
   'presentation/index.html', 'presentation/media/cover.webp', 'pbl/index.html',
   'presentation/media/site-demo-register.mp4', 'presentation/media/site-demo-recommend.mp4',
   'presentation/media/site-demo-register-poster.jpg', 'presentation/media/site-demo-recommend-poster.jpg',

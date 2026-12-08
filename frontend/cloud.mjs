@@ -176,16 +176,27 @@ function loadCatalog(){
   try{
    const request=initialCatalogRequest??fetch(config.apiUrl+'/catalog',{signal:AbortSignal.timeout(20000)});
    initialCatalogRequest=undefined;
-   const r=await request;
-   if(!r?.ok)throw Error();
-   const data=await r.json();
-   if(!Array.isArray(data.items))throw Error();
+   const primary=await request.catch(()=>null);
+   const useSnapshot=!primary||primary.status===402||primary.status===408||primary.status>=500;
+   const response=useSnapshot
+    ? await fetch('/catalog-fallback.json',{signal:AbortSignal.timeout(8000)})
+    : primary;
+   if(!response.ok)throw Error();
+   const data=await response.json();
+   if(!Array.isArray(data?.items)||useSnapshot&&!data.items.length)throw Error();
    window.applyPublicCatalog(data.items);
    const date=Date.parse(data.lastRun?.created_at);
-   const message=Number.isFinite(date)?'마지막 정상 갱신 '+new Date(date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'마지막 갱신 시각 미확인';
-   $('catalog-updated').textContent=message;
-   const schedule=config.catalogSchedule;
-   $('catalog-freshness').textContent=[message,schedule?.label,schedule?.checkedOn&&'운영 설정 '+schedule.checkedOn+' 확인'].filter(Boolean).join(' · ');
+   if(useSnapshot){
+    const label='임시 공개 상품 '+data.items.length.toLocaleString('ko-KR')+'개';
+    const snapshotTime=Number.isFinite(date)?new Date(date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' 수집 기준':'';
+    $('catalog-updated').textContent=label;
+    $('catalog-freshness').textContent=[label,snapshotTime,'가격과 재고는 판매처에서 확인해 주세요.'].filter(Boolean).join(' · ');
+   }else{
+    const message=Number.isFinite(date)?'마지막 정상 갱신 '+new Date(date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'마지막 갱신 시각 미확인';
+    $('catalog-updated').textContent=message;
+    const schedule=config.catalogSchedule;
+    $('catalog-freshness').textContent=[message,schedule?.label,schedule?.checkedOn&&'운영 설정 '+schedule.checkedOn+' 확인'].filter(Boolean).join(' · ');
+   }
   }catch{
    window.setPublicCatalogState('error');
   }finally{pendingCatalog=undefined;}

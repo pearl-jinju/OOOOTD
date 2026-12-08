@@ -3,7 +3,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const publicDirectories = ['assets', 'pbl', 'presentation'];
-const publicEntries = ['index.html', 'shared/colors.mjs'];
+const publicEntries = ['index.html', 'catalog-fallback.json', 'shared/colors.mjs'];
 const publicDataAndMedia = new Set([
  'pbl/catalog-evidence.json', 'pbl/dialogue/api-evidence.json',
  'presentation/media/site-demo-register.mp4', 'presentation/media/site-demo-recommend.mp4',
