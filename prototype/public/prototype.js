@@ -1,4 +1,4 @@
-import {watchPresentation} from '/assets/presentation-state.js';
+import {isPresentationControl, redirectToPresentation, watchPresentation} from '/assets/presentation-state.js';
 
 const select = (id) => document.getElementById(id);
 const rules = globalThis.OOOOTD_RULES;
@@ -134,10 +134,12 @@ select('look-next').addEventListener('click', () => {
 select('retry').addEventListener('click', loadCatalog);
 
 let signedIn = false;
+let adminStatusKnown = false;
 let busy = false;
 let presentation;
 const note = select('admin-note');
 const keyInput = select('admin-key');
+const adminPanel = select('admin');
 
 function renderControls() {
   select('admin-login').hidden = signedIn;
@@ -157,18 +159,25 @@ function renderControls() {
   }
 }
 
+function followLivePresentation() {
+  if (presentation?.active && adminStatusKnown && !signedIn && !busy && !isPresentationControl() && location.hash !== '#admin' && !adminPanel.open) {
+    redirectToPresentation();
+  }
+}
+
 function updatePresentation(state) {
-  if (!state || typeof state.active !== 'boolean') return;
-  if (presentation && state.revision < presentation.revision) return;
-  presentation = state;
+  if (state && typeof state.active === 'boolean' && (!presentation || state.revision >= presentation.revision)) {
+    presentation = state;
+  }
   renderControls();
+  followLivePresentation();
 }
 
 function setAdmin(result) {
+  adminStatusKnown = typeof result.authenticated === 'boolean';
   signedIn = result.authenticated === true;
   note.textContent = '';
   updatePresentation(result.state);
-  renderControls();
 }
 
 select('admin-login').addEventListener('submit', async (event) => {
@@ -221,9 +230,10 @@ select('commands').addEventListener('click', async (event) => {
   }
 });
 
-if (location.hash === '#admin') select('admin').open = true;
+if (isPresentationControl() || location.hash === '#admin') adminPanel.open = true;
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#admin') select('admin').open = true;
+  if (location.hash === '#admin') adminPanel.open = true;
+  else followLivePresentation();
 });
 request('/prototype-admin/status').then(setAdmin).catch(() => {
   renderControls();
