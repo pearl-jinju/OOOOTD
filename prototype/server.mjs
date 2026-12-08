@@ -6,13 +6,10 @@ import {extname, isAbsolute, relative, resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import {fileURLToPath} from 'node:url';
 import {requestForecast} from '../backend/weather-verification.mjs';
-import {MAX_FORECAST_DAY_OFFSET, forecastSeoulDate} from '../shared/forecast-days.mjs';
 import {PRESENTATION_SLIDE_COUNT} from '../shared/presentation-config.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 
-const originalSiteOrigin = 'https://ooootd.onrender.com';
 const originalPresentationPrefix = '/original-site-api';
-const originalWeatherPath = originalPresentationPrefix + '/weather';
 const originalConnectionString = process.env.OOOOTD_PRESENTATION_DATABASE_URL;
 const originalPresentation = originalConnectionString
   ? (await import('./original-presentation.mjs')).connectOriginalPresentation({
@@ -231,45 +228,21 @@ async function handleAdmin(request, response, pathname) {
     : json(response, 409, {error: 'presentation_not_active', state: snapshot()});
 }
 
-async function forecast(requestUrl, response, headers) {
+async function forecast(requestUrl, response) {
   const city = requestUrl.searchParams.get('city') || 'Seoul';
-  if (!Object.hasOwn(WEATHER_CITIES, city)) return fail(response, 400, 'invalid_city', headers);
-  const requestedDays = requestUrl.searchParams.get('days') ?? '2';
-  const days = Number(requestedDays);
-  if (!/^\d{1,2}$/.test(requestedDays) || days < 1 || days > MAX_FORECAST_DAY_OFFSET + 1) {
-    return fail(response, 400, 'invalid_days', headers);
-  }
-  const key = city + ':' + days;
+  if (!Object.hasOwn(WEATHER_CITIES, city)) return fail(response, 400, 'invalid_city');
   const now = Date.now();
-  const date = forecastSeoulDate(0, now);
-  let entry = forecastCache.get(key);
-  if (!entry || entry.date !== date || entry.expires <= now) {
-    entry = {date, expires: now + 60_000, data: requestForecast(city, fetch, days)};
-    forecastCache.set(key, entry);
+  let entry = forecastCache.get(city);
+  if (!entry || entry.expires <= now) {
+    entry = {expires: now + 60_000, data: requestForecast(city, fetch)};
+    forecastCache.set(city, entry);
   }
   try {
-    return json(response, 200, await entry.data, headers);
+    return json(response, 200, await entry.data);
   } catch {
-    if (forecastCache.get(key) === entry) forecastCache.delete(key);
-    return fail(response, 502, 'weather_unavailable', headers);
+    if (forecastCache.get(city) === entry) forecastCache.delete(city);
+    return fail(response, 502, 'weather_unavailable');
   }
-}
-
-function originalWeather(request, response) {
-  const requestOrigin = request.headers.origin;
-  const headers = {Vary: 'Origin'};
-  if (requestOrigin && requestOrigin !== originalSiteOrigin) {
-    return fail(response, 403, 'origin_not_allowed', headers);
-  }
-  if (requestOrigin) headers['Access-Control-Allow-Origin'] = originalSiteOrigin;
-  if (request.method === 'OPTIONS') {
-    response.writeHead(204, {...headers, 'Access-Control-Allow-Methods': 'GET, OPTIONS'});
-    return response.end();
-  }
-  if (request.method !== 'GET') {
-    return fail(response, 405, 'method_not_allowed', {...headers, Allow: 'GET, OPTIONS'});
-  }
-  return forecast(new URL(request.url, origin), response, headers);
 }
 
 function parseRange(header, size) {
@@ -329,7 +302,6 @@ async function handle(request, response) {
       || pathname.split('/').some(segment => segment === '.' || segment === '..' || segment.startsWith('.'))) {
     return fail(response, 400, 'invalid_path');
   }
-  if (pathname === originalWeatherPath) return originalWeather(request, response);
   if (pathname.startsWith(originalPresentationPrefix + '/')) {
     if (!originalPresentation) return fail(response, 404, 'not_found');
     return originalPresentation(request, response, pathname.slice(originalPresentationPrefix.length));
