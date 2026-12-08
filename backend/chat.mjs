@@ -208,8 +208,10 @@ const singleQuestion={
  scope:'이어서 바꿀 품목이 몇 가지로 보여요. 어느 품목을 말씀하시는 건가요?'
 };
 const clarify=reply=>({action:'clarify',reply});
-const emphasis=/덜\s*(?:화려|[튀눈])|과하지|과하[^,.!?]{0,24}(?:피하|싫|빼)|부담\s*(?:없|스럽지)|튀(?:지|진)\s*않|눈에\s*(?:덜|안|띄[^,.!?]{0,12}(?:않|싫|부담))|수수|얌전|절제|차분|깔끔/;
-const styleOf=message=>emphasis.test(message)?'understated':
+const quietStyle=/수수|얌전|절제|차분|깔끔|과하지|부담\s*(?:없|스럽지)/;
+const visualAttention=/화려|튀|눈에\s*띄|도드라|돋보|요란|장식|패턴|시선/;
+const lessAttention=/덜|(?:지|진)\s*않|과하|부담|빼|줄|피하|싫/;
+const styleOf=message=>quietStyle.test(message)||visualAttention.test(message)&&lessAttention.test(message)?'understated':
  /편안|편하|편한|움직이기\s*(?:좋|편)|오래\s*(?:걸|서)|발이\s*덜|발\s*안\s*아/.test(message)?'comfortable':
  /격식|정장|단정|격을\s*갖/.test(message)?'formal':undefined;
 const keepClause=/(?:(?:그대로|그냥)\s*(?:(?:두|놔두|유지하)\s*)?(?:고|되|면서)|(?:유지하|놔두|남겨두)\s*(?:고|되|면서)|유지한\s*채|(?:바꾸지|건드리지)\s*말고)/;
@@ -270,7 +272,7 @@ function contextualEdit(message,look,history,hasQuestion=true){
   const category=local.category??(mentioned.length===1?mentioned[0]:undefined);
   if(keepCategories.includes(category)||edits?.some(item=>keepCategories.includes(item.category)))return clarify(singleQuestion.scope);
   if(keepCategories.length===look.items.length)return clarify(singleQuestion.item);
-  if(!style&&!tone&&!category&&!edits)return clarify(singleQuestion.preference);
+  if(!style&&!tone&&!budget&&!minBudget&&!include&&!exclude&&!preferColor&&!avoidColor&&!operation&&!edits&&local.action!=='replace')return clarify(singleQuestion.preference);
   return validateChatIntent({action:'replace',keepCategories,category,style,tone,budget,minBudget,budgetScope,include,exclude,preferColor,avoidColor,operation,edits});
  }
  if(isReferral&&!mentioned.length&&!style&&!local.tone&&/말고|다시|바꿔|다른|별로/.test(edit)){
