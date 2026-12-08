@@ -911,7 +911,7 @@
           <h1 class="logo">OOOOTD</h1>
         </div>
       </div>
-      <p class="desc">날씨와 내 옷장에 맞는 오늘의 코디</p>
+      <p class="desc">출근 전, 날씨와 일정에 맞춰 내 옷부터 골라요.</p>
       <figure class="otto-greeting">
         <img src="/assets/otto-wave.webp" alt="" width="416" height="416">
         </figure>
@@ -1583,6 +1583,7 @@
     let guestMode = false;
     try { guestMode = sessionStorage.getItem(GUEST_MODE_KEY) === '1'; } catch {}
     let weatherRequestId = 0;
+    let waitingForWeatherSource = false;
     let activeOutfitDemo=null;
     const outfitDemos={
       daily:{label:'일상 코디',weather:{temp:18,code:0,wind:2}},
@@ -1755,6 +1756,7 @@
       publicCatalogState=state;
       renderPublicCatalog();
       updateRecommendationStart();
+      if(recommendationMode!=='owned'&&!rankedCombos.length)renderComboAtCurrentRank();
       window.dispatchEvent?.(new Event('ooootd-catalog-state'));
     };
     window.applyPublicCatalog = items => { publicCatalogLoaded=true; publicCatalogState='ready'; CATALOG_ITEMS = items.map(OOOOTD_RULES.withCatalogAudience); renderPublicCatalog(); updateRecommendationStart(); if(recommendationMode !== 'owned')recalculateRankedCombos(); window.dispatchEvent?.(new Event('ooootd-catalog-state')); };
@@ -2661,9 +2663,12 @@
           if (img) { img.removeAttribute('src'); img.alt = '등록된 옷이 없습니다'; }
         });
         const risk=runningConditions();
-        let reason=publicCatalogState==='error'&&recommendationMode!=='owned'?'추천의상 연결을 확인해 주세요.':'추천할 옷이 부족합니다.';
+        const needsCatalog=recommendationMode!=='owned';
+        let reason=recommendationMode==='owned'&&!closetItems.length?'내 옷을 등록하거나 추천의상으로 시작해 보세요.':'추천할 옷이 부족합니다.';
         if(risk==='indoor')reason='현재 기상 조건에는 야외 러닝 코디를 추천하지 않아요. 실내 운동을 선택해 보세요.';
-        else if(risk==='wet'&&runningShortage.length&&publicCatalogState!=='error')reason='현재 날씨에 맞는 '+runningShortage.map(category=>({outer:'발수·방수 겉옷',top:'소매 있는 기능성 상의',bottom:'운동 하의',shoes:'러닝화'})[category]).join(' · ')+'을(를) 찾지 못했어요.';
+        else if(needsCatalog&&publicCatalogState==='loading')reason='추천의상을 불러오는 중이에요.';
+        else if(needsCatalog&&publicCatalogState==='error')reason='추천의상 연결을 확인해 주세요.';
+        else if(risk==='wet'&&runningShortage.length)reason='현재 날씨에 맞는 '+runningShortage.map(category=>({outer:'발수·방수 겉옷',top:'소매 있는 기능성 상의',bottom:'운동 하의',shoes:'러닝화'})[category]).join(' · ')+'을(를) 찾지 못했어요.';
         document.getElementById('lookbook-reason').textContent=reason;
         lastRenderedGarments.clear();
         document.getElementById('combo-rank-text').textContent='';
@@ -2858,6 +2863,7 @@
       fetchLiveWeather();
     }
     async function fetchLiveWeather() {
+      waitingForWeatherSource=false;
       if(activeOutfitDemo){
         weatherRequestId++;
         currentWeather=activeOutfitDemo.weather;
@@ -2874,8 +2880,13 @@
       const requestId=++weatherRequestId,city=CITY_COORDS[currentCity]||CITY_COORDS.Seoul,day=forecastDay,label=day==='tomorrow'?'내일':'오늘';
       const tempEl=document.getElementById('weather-temp'),condEl=document.getElementById('weather-condition'),tipEl=document.getElementById('weather-tip'),iconEl=document.getElementById('weather-icon');
       condEl.innerHTML='<span class="spinner"></span> '+label+' 날씨 조회 중...';
+      const forecastSource=window.cloudFetchWeather;
+      if(typeof forecastSource!=='function'){
+        waitingForWeatherSource=true;
+        return;
+      }
       try {
-        const data=await window.cloudFetchWeather(currentCity);if(requestId!==weatherRequestId)return;
+        const data=await forecastSource(currentCity);if(requestId!==weatherRequestId)return;
         if(day==='tomorrow'){
           const min=data.daily?.temperature_2m_min?.[1],max=data.daily?.temperature_2m_max?.[1];
           if(!Number.isFinite(min)||!Number.isFinite(max))throw Error('Tomorrow forecast unavailable');
@@ -2895,6 +2906,10 @@
         currentWeather=liveOutfitWeather={temp:15,code:0,isFallback:true};recalculateRankedCombos();
       }
     }
+
+    window.addEventListener('ooootd-weather-source-ready',()=>{
+      if(waitingForWeatherSource)fetchLiveWeather();
+    });
 
     function setWeatherCities(cities) { CITY_COORDS=cities; }
     function changeCity(cityName,{keepDemo=false}={}) {
@@ -3258,7 +3273,7 @@
       if(!activeOutfitDemo)fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=mobile-first"></script>
+  <script type="module" src="/assets/cloud.js?v=ready-state"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
   <script type="module" src="/assets/outfit-chat.js?v=chat-context"></script>
   <script type="module" src="/assets/favorites.js?v=course-approval"></script>

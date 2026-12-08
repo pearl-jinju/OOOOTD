@@ -51,6 +51,7 @@ window.cloudFetchWeather=async city=>{
  return response.json();
 };
 window.setWeatherCities(WEATHER_CITIES);
+window.dispatchEvent(new Event('ooootd-weather-source-ready'));
 const citySelect = $('city-select'), daySelect = $('forecast-day');
 const weatherSettingsStatus = document.createElement('span');
 weatherSettingsStatus.className = 'weather-location-status';
@@ -194,6 +195,5 @@ if(schedule?.label)$('catalog-freshness').textContent=[schedule.label,schedule.c
 window.addEventListener('focus',()=>{if(session)loadCloset().catch(()=>{})});
 const catalogLoad=loadCatalog();
 try{await connect()}catch(e){window.applyCloudCloset([],null);say(e.message,true)}
-window.fetchLiveWeather();
 await catalogLoad;
 window.ooootdCloudReady=true;

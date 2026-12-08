@@ -3,14 +3,42 @@ import {createChatHandler} from './chat.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {requestForecast,verifyWeatherProvider} from './weather-verification.mjs';
 import {weatherPreferences} from './weather-preferences.mjs';
-import {gzip} from 'node:zlib';
+import {brotliCompress,constants,gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {RequestError,databaseErrorCode} from './request-error.mjs';
 import {OCCASIONS as OUTFIT_TYPES} from '../shared/outfits.mjs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {parseTriggerDelivery} from '@neon/functions/triggers';
 import {attributes,refreshCatalog,checkPrices,expandCatalog,withCatalogTags} from './catalog.mjs';
-const compressCatalog=promisify(gzip);
+const catalogCompressors={
+ gzip:promisify(gzip),
+ br:promisify(brotliCompress),
+};
+const catalogCompressionOptions={br:{params:{[constants.BROTLI_PARAM_QUALITY]:5}}};
+function catalogEncoding(header){
+ const accepted=new Map();
+ for(const entry of (header??'').toLowerCase().split(',')){
+  const [name,quality]=entry.trim().split(/\s*;\s*q=/);
+  const weight=quality===undefined?1:Number(quality);
+  if(weight>0&&weight<=1)accepted.set(name,weight);
+ }
+ const gzipWeight=accepted.get('gzip')??0;
+ const brotliWeight=accepted.get('br')??0;
+ if(brotliWeight>0&&brotliWeight>=gzipWeight)return 'br';
+ if(gzipWeight>0)return 'gzip';
+ return null;
+}
+function catalogBody(catalog,encoding){
+ if(!encoding)return catalog.json;
+ if(!catalog.compressed.has(encoding)){
+  const pending=catalogCompressors[encoding](catalog.json,catalogCompressionOptions[encoding]).catch(error=>{
+   catalog.compressed.delete(encoding);
+   throw error;
+  });
+  catalog.compressed.set(encoding,pending);
+ }
+ return catalog.compressed.get(encoding);
+}
 export const BUCKET='closet-images';
 const CATEGORIES=['outer','top','bottom','shoes'],GENDERS=['men','women'];
 const COLORS=Object.keys(CLOTHING_COLORS);
@@ -41,10 +69,10 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
   const pending=Promise.all([
    pool.query('SELECT data FROM catalog_items WHERE active=true ORDER BY id'),
    pool.query("SELECT status,created_at FROM agent_runs WHERE kind IN ('catalog_refresh','catalog_expand') AND status='success' ORDER BY id DESC LIMIT 1"),
-  ]).then(async ([{rows},{rows:[run]}])=>{
+  ]).then(([{rows},{rows:[run]}])=>{
    const lastRun=run?{status:run.status,created_at:run.created_at}:null;
    const json=JSON.stringify({items:rows.map(r=>withCatalogTags(r.data)),lastRun});
-   const catalog={json,gzip:await compressCatalog(json),time:Date.now()};
+   const catalog={json,compressed:new Map(),time:Date.now()};
    if(catalogLoading===pending)catalogCache=catalog;
    return catalog;
   }).finally(()=>{
@@ -128,10 +156,10 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
    // This route contains only the public shopping catalog, never user clothes.
    if(path==='/catalog'&&request.method==='GET'){
     const catalog=await loadCatalog();
-    const acceptsGzip=request.headers.get('accept-encoding')?.includes('gzip');
+    const encoding=catalogEncoding(request.headers.get('accept-encoding'));
     const responseHeaders={...headers,'Vary':'Origin, Accept-Encoding','Content-Type':'application/json'};
-    if(acceptsGzip)responseHeaders['Content-Encoding']='gzip';
-    return new Response(acceptsGzip?catalog.gzip:catalog.json,{headers:responseHeaders});
+    if(encoding)responseHeaders['Content-Encoding']=encoding;
+    return new Response(await catalogBody(catalog,encoding),{headers:responseHeaders});
    }
    if(path==='/session'&&request.method==='POST'){
     const token=randomBytes(32).toString('base64url');

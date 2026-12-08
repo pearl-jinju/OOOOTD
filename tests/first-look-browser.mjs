@@ -24,7 +24,7 @@ const deferred = () => {
  return {promise, resolve};
 };
 
-async function setup({catalog,cloudBundle,openPath='/',viewport={width:375,height:812}}) {
+async function setup({catalog,cloudBundle,weather,openPath='/',viewport={width:375,height:812}}) {
  const page=await browser.newPage({viewport,reducedMotion:'reduce'});
  const calls={catalog:0,weather:0,renderer:0,allowedWrites:[]};
  page.on('pageerror',error=>errors.push(error.message));
@@ -53,7 +53,7 @@ async function setup({catalog,cloudBundle,openPath='/',viewport={width:375,heigh
   if(url.pathname==='/presentation/state')return route.fulfill({json:{active:false,index:0,revision:0}});
   if(url.pathname==='/weather'){
    calls.weather++;
-   return route.fulfill({json:{current_weather:{temperature:15,weathercode:0,windspeed:3}}});
+   return route.fulfill(weather?await weather():{json:{current_weather:{temperature:15,weathercode:0,windspeed:3}}});
   }
   if(url.pathname==='/session'){
    calls.allowedWrites.push('local device fixture');
@@ -111,11 +111,13 @@ try{
  assert.equal(await page.locator('#account-guest').getAttribute('aria-pressed'),'true');
  const status=page.locator('#first-look-status');
  await status.filter({hasText:'공개 상품을 불러오는 중'}).waitFor();
+ assert.match(await page.locator('#lookbook-reason').textContent(),/추천의상을 불러오는 중/);
  await screenshot(page,'run');
  gate.resolve();
  const retry=page.locator('#first-look-retry');
  await retry.waitFor();
  assert.match(await status.textContent(),/상품을 불러오지 못했어요/);
+ assert.match(await page.locator('#lookbook-reason').textContent(),/추천의상 연결/);
  await retry.click();
  await status.filter({hasText:'코디를 준비했어요'}).waitFor();
  assert.equal(await retry.isHidden(),true);
@@ -165,6 +167,26 @@ try{
  assert.match(downloaded.suggestedFilename(),/^OOOOTD-.*\.png$/);
  assert.equal(deep.calls.renderer,1);
  await deep.page.close();
+
+ const weatherSourceGate=deferred();
+ const weatherResponseGate=deferred();
+ const weatherOpened=deferred();
+ const initial=await setup({cloudBundle:weatherSourceGate.promise,catalog:async()=>({json:{items:[]}}),weather:async()=>{
+  weatherOpened.resolve();
+  await weatherResponseGate.promise;
+  return {status:503,json:{error:'test_weather_unavailable'}};
+ }});
+ const forecast=initial.page.locator('#weather-condition');
+ await forecast.waitFor();
+ assert.match(await forecast.textContent(),/날씨 (확인|조회) 중/);
+ assert.equal(initial.calls.weather,0);
+ weatherSourceGate.resolve();
+ await Promise.race([weatherOpened.promise,initial.page.waitForTimeout(8000).then(()=>{throw Error('Weather did not start');})]);
+ assert.match(await forecast.textContent(),/날씨 조회 중/);
+ weatherResponseGate.resolve();
+ await forecast.filter({hasText:'날씨 조회 실패'}).waitFor();
+ assert.equal(initial.calls.weather,1);
+ await initial.page.close();
 
  const empty=await setup({catalog:async()=>({json:{items:[]}}),openPath:'/?demo=interview'});
  await empty.page.locator('#first-look-status').filter({hasText:'예시 조건에 맞는 조합을 찾지 못했어요'}).waitFor();
