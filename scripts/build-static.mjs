@@ -1,4 +1,5 @@
-﻿import {copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
+﻿import {spawnSync} from 'node:child_process';
+import {copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -85,6 +86,15 @@ export async function buildStaticSite(sourceRoot) {
 }
 
 if(process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
- await buildStaticSite(fileURLToPath(new URL('../', import.meta.url)));
+ const root = fileURLToPath(new URL('../', import.meta.url));
+ if (process.env.OOOOTD_PRESENTATION_DATABASE_URL) {
+  const buildEnvironment = {...process.env};
+  delete buildEnvironment.OOOOTD_PRESENTATION_DATABASE_URL;
+  const install = spawnSync('npm', ['ci', '--omit=dev', '--ignore-scripts'], {
+   cwd: root, env: buildEnvironment, stdio: 'inherit', shell: process.platform === 'win32',
+  });
+  if (install.status !== 0) throw Error('Presentation dependencies could not be installed.');
+ }
+ await buildStaticSite(root);
  console.log('Built allowlisted public site in dist.');
 }

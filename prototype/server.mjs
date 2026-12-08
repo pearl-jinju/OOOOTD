@@ -9,6 +9,16 @@ import {requestForecast} from '../backend/weather-verification.mjs';
 import {PRESENTATION_SLIDE_COUNT} from '../shared/presentation-config.mjs';
 import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 
+const originalPresentationPrefix = '/original-site-api';
+const originalConnectionString = process.env.OOOOTD_PRESENTATION_DATABASE_URL;
+const originalPresentation = originalConnectionString
+  ? (await import('./original-presentation.mjs')).connectOriginalPresentation({
+    connectionString: originalConnectionString,
+    authUrl: JSON.parse(await readFile(new URL('../cloud-config.json', import.meta.url), 'utf8')).authUrl,
+    readBody,
+    json,
+  }) : null;
+
 const publicDir = fileURLToPath(new URL('./public/', import.meta.url));
 const distDir = fileURLToPath(new URL('../dist/', import.meta.url));
 const [publicRoot, distRoot, catalogFile] = await Promise.all([
@@ -87,7 +97,7 @@ function sameOrigin(request) {
   return !publicUrl && request.headers.origin === 'http://127.0.0.1:' + port;
 }
 
-async function readBody(request) {
+async function readBody(request, maximumSize = 2048) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] ?? '')) {
     throw Object.assign(new Error('unsupported_content_type'), {status: 415});
   }
@@ -95,7 +105,7 @@ async function readBody(request) {
   let size = 0;
   for await (const chunk of request.iterator({destroyOnReturn: false})) {
     size += chunk.length;
-    if (size > 2048) {
+    if (size > maximumSize) {
       request.resume();
       throw Object.assign(new Error('body_too_large'), {status: 413});
     }
@@ -291,6 +301,10 @@ async function handle(request, response) {
   if (!pathname.startsWith('/') || pathname.startsWith('//') || /[\\:\x00-\x1f\x7f]/.test(pathname)
       || pathname.split('/').some(segment => segment === '.' || segment === '..' || segment.startsWith('.'))) {
     return fail(response, 400, 'invalid_path');
+  }
+  if (pathname.startsWith(originalPresentationPrefix + '/')) {
+    if (!originalPresentation) return fail(response, 404, 'not_found');
+    return originalPresentation(request, response, pathname.slice(originalPresentationPrefix.length));
   }
   if (pathname.startsWith('/prototype-admin/')) return handleAdmin(request, response, pathname);
   if (!['GET', 'HEAD'].includes(request.method)) return fail(response, 405, 'method_not_allowed', {Allow: 'GET, HEAD'});
