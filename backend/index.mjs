@@ -7,6 +7,7 @@ import {createApp,BUCKET} from './app.mjs';
 import {attributes} from './catalog.mjs';
 import {withOperations} from './operations.mjs';
 import {withMemberTraffic} from './member-traffic.mjs';
+import {createPresentationService} from './presentation.mjs';
 const connectionString=process.env.OOOOTD_DATABASE_URL||process.env.DATABASE_URL;
 const connectionInfo=new URL(connectionString);
 console.log('DB configuration ready',JSON.stringify({custom:!!process.env.OOOOTD_DATABASE_URL,passwordPresent:!!connectionInfo.password}));
@@ -47,5 +48,6 @@ const app=createApp({pool,verify,allowedOrigins,storage:{
  url:key=>getSignedUrl(s3,new GetObjectCommand({Bucket:BUCKET,Key:key}),{expiresIn:3600}),
  remove:key=>s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key}))
 },analyze});
-const services = {pool,verify,allowedOrigins};
+const presentation=createPresentationService(pool);
+const services = {pool,verify,allowedOrigins,presentation};
 export default withMemberTraffic(withOperations(app,services),services);

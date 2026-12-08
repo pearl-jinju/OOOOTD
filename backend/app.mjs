@@ -1,5 +1,6 @@
 import {CLOTHING_COLORS} from '../shared/colors.mjs';
 import {createChatHandler} from './chat.mjs';
+import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
 import {gzipSync} from 'node:zlib';
 import {OCCASIONS as OUTFIT_TYPES} from '../shared/outfits.mjs';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
@@ -82,12 +83,11 @@ export function createApp({pool,verify,storage,analyze,weatherFetch=fetch,chatOp
      writeWeatherAudit({time:new Date().toISOString(),accountAlias:'anonymous',action:'weather_lookup',decision,providerCalls});
      return reply(body,status);
     };
-    const cities={Seoul:[37.5665,126.978],Busan:[35.1796,129.0756],Incheon:[37.4563,126.7052],Daegu:[35.8714,128.6014],Daejeon:[36.3504,127.3845],Gwangju:[35.1595,126.8526],Jeju:[33.4996,126.5312]};
     const city=new URL(request.url).searchParams.get('city')||'Seoul';
-    if(!Object.hasOwn(cities,city))return finish('invalid_city',{error:'Unknown city'},400);
+    if(!Object.hasOwn(WEATHER_CITIES,city))return finish('invalid_city',{error:'Unknown city'},400);
     const cached=weatherCache.get(city);
     if(cached&&Date.now()-cached.time<600000)return finish('allowed_cached',cached.data);
-    const [lat,lon]=cities[city];
+    const {lat,lon}=WEATHER_CITIES[city];
     let data;
     try{
      providerCalls++;

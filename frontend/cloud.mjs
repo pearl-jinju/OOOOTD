@@ -1,6 +1,9 @@
 import {connectOperations,memberApiHeaders} from '../assets/operations.js';
 import {createAuthClient} from '@neon/auth';
 import {connectAccount} from './account.mjs';
+import {connectWeatherLocation} from './weather-location.mjs';
+import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
+import {connectPresentation} from './presentation-control.mjs';
 import {analyzeGarmentPhoto} from './photo-analysis.mjs';
 const config=await (await fetch('/cloud-config.json')).json();
 
@@ -43,7 +46,12 @@ window.cloudFetchWeather=async city=>{
  if(!response.ok)throw Error('날씨 조회에 실패했습니다.');
  return response.json();
 };
-const refreshOperations=auth ? connectOperations(auth,config.apiUrl) : null;
+window.setWeatherCities(WEATHER_CITIES);
+window.cancelAutomaticLocation=connectWeatherLocation({
+ select:$('city-select'),button:$('weather-use-location'),status:$('weather-location-status'),onCity:window.changeCity,
+});
+const presentation=connectPresentation(config.apiUrl);
+const refreshOperations=auth ? connectOperations(auth,config.apiUrl,presentation) : null;
 connectAccount(auth,()=>{window.fetchLiveWeather(); refreshOperations?.();});
 async function loadCloset(){
  const gen=epoch,data=await api('/closet');

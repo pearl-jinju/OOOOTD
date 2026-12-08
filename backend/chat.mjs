@@ -1,7 +1,8 @@
 import {CLOTHING_COLORS} from '../shared/colors.mjs';
 import {OCCASIONS} from '../shared/outfits.mjs';
 
-const cities={서울:'Seoul',부산:'Busan',인천:'Incheon',대구:'Daegu',대전:'Daejeon',광주:'Gwangju',제주:'Jeju'};
+import {WEATHER_CITIES} from '../shared/weather-cities.mjs';
+const cities=Object.fromEntries(Object.entries(WEATHER_CITIES).map(([id,city])=>[city.name,id]));
 const categories={아우터:'outer',상의:'top',하의:'bottom',신발:'shoes'};
 const enums={
  action:['recommend','shop','next','similar','replace','help','clarify','respond','favorite'],
@@ -107,7 +108,7 @@ export function interpretLocally(message,lastReplacementCategory){
   .replace(/(^|[\s,])(?:발|신는\s*거)(?=\s|은|는|만|을|를)/g,'$1신발')
   .replace(/환하게|화사하게/g,'밝게').replace(/편한\s*(?:걸|거)(?:로)?/g,'편하게')
   .replace(/바까|바꿔ㅈ/g,'바꿔').replace(/말구/g,'말고');
- if(/모레|어제|다음\s*주|이번\s*주말|수원|울산|세종|창원|청주|강릉|해외/.test(message))return {action:'clarify'};
+ if(/모레|어제|다음\s*주|이번\s*주말|해외/.test(message))return {action:'clarify'};
  const patch={};
  const colorAliases={검정:'black',검은:'black',블랙:'black',흰색:'white',흰:'white',하얀:'white',화이트:'white',회색:'grey',그레이:'grey',네이비:'navy',베이지:'beige',파랑:'blue',파란:'blue',빨강:'red',갈색:'brown'};
  const color=Object.entries(colorAliases).find(([label])=>message.includes(label))?.[1];

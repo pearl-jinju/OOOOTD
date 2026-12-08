@@ -826,6 +826,7 @@
   <link rel="stylesheet" href="/assets/favorites.css?v=lookbook-items">
   <link rel="stylesheet" href="/assets/home-lookbook.css">
   <link rel="stylesheet" href="/assets/recommendation-guide.css">
+  <link rel="stylesheet" href="/assets/presentation-controls.css?v=1">
 </head>
 <body>
   <div class="container">
@@ -856,6 +857,18 @@
     </header>
 
 
+    <dialog id="presentation-controls" class="presentation-controls" aria-labelledby="presentation-title">
+      <header class="presentation-header"><h2 id="presentation-title">발표 리모컨</h2><form method="dialog"><button type="submit" class="admin-button">닫기</button></form></header>
+      <p id="presentation-status" role="status"></p>
+      <output id="presentation-count" class="presentation-count" aria-live="polite">발표 종료</output>
+      <div class="presentation-actions">
+        <button id="presentation-start" type="button" class="admin-button primary">전체 발표 시작</button>
+        <button id="presentation-prev" type="button" class="admin-button">이전 장</button>
+        <button id="presentation-next" type="button" class="admin-button">다음 장</button>
+      </div>
+      <div class="presentation-footer"><a href="/presentation/" target="_blank" rel="noopener">공개 발표 보기</a><button id="presentation-stop" type="button" class="admin-button">발표 종료</button></div>
+    </dialog>
+
     <dialog class="operations-panel" id="operations" aria-labelledby="operations-title">
       <header class="admin-header">
         <div class="admin-heading">
@@ -873,6 +886,7 @@
           <button type="button" data-operations-section="searches">상품 검색</button>
           <button type="button" data-operations-section="closet">옷장 변경</button>
           <button type="button" data-operations-section="members" hidden>회원 관리</button>
+          <button id="presentation-launch" type="button" aria-haspopup="dialog" aria-controls="presentation-controls" hidden>발표 모드</button>
           <h3>시스템</h3>
           <button type="button" data-operations-section="catalog">카탈로그</button>
           <button type="button" data-operations-section="traffic">API 요청</button>
@@ -1008,13 +1022,9 @@
       <div class="weather-actions"><select id="forecast-day" class="city-select" aria-label="코디 날짜" onchange="changeForecastDay(this.value)"><option value="today">오늘</option><option value="tomorrow">내일</option></select>
         <select id="city-select" class="city-select" aria-label="날씨 지역" onchange="changeCity(this.value)">
           <option value="Seoul" selected>서울</option>
-          <option value="Busan">부산</option>
-          <option value="Incheon">인천</option>
-          <option value="Daegu">대구</option>
-          <option value="Daejeon">대전</option>
-          <option value="Gwangju">광주</option>
-          <option value="Jeju">제주</option>
         </select>
+        <button class="btn-icon" id="weather-use-location" type="button" aria-describedby="weather-location-status" disabled><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> 내 위치</button>
+        <span id="weather-location-status" class="weather-location-status" role="status" hidden></span>
         <button class="btn-icon" onclick="fetchLiveWeather()" aria-label="새로고침" title="날씨 새로고침">
           <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> <span class="weather-refresh-label">갱신</span>
         </button>
@@ -1399,15 +1409,7 @@
       shoes: '신발 (Shoes)'
     };
 
-    const CITY_COORDS = {
-      Seoul: { lat: 37.5665, lon: 126.9780, name: '서울' },
-      Busan: { lat: 35.1796, lon: 129.0756, name: '부산' },
-      Incheon: { lat: 37.4563, lon: 126.7052, name: '인천' },
-      Daegu: { lat: 35.8714, lon: 128.6014, name: '대구' },
-      Daejeon: { lat: 36.3504, lon: 127.3845, name: '대전' },
-      Gwangju: { lat: 35.1595, lon: 126.8526, name: '광주' },
-      Jeju: { lat: 33.4996, lon: 126.5312, name: '제주' }
-    };
+    let CITY_COORDS = {Seoul:{name:'서울'}};
 
     let currentCity = 'Seoul';
     let forecastDay = 'today';
@@ -1960,9 +1962,12 @@
       }
       const validCity=Object.hasOwn(CITY_COORDS,conditions.city);
       const validDay=['today','tomorrow'].includes(conditions.day);
+      if(validCity)window.cancelAutomaticLocation?.();
       const weatherChanged=(validCity&&conditions.city!==currentCity)||(validDay&&conditions.day!==forecastDay);
       if(weatherChanged){
-        if(validCity)document.getElementById('city-select').value=currentCity=conditions.city;
+        if(validCity){
+          document.getElementById('city-select').value=currentCity=conditions.city;
+        }
         if(validDay)document.getElementById('forecast-day').value=forecastDay=conditions.day;
         document.getElementById('lookbook-day-title').textContent=forecastDay==='tomorrow'?'내일의 룩북':'오늘의 룩북';
         syncLookbookPreview();
@@ -2609,7 +2614,9 @@
       }
     }
 
+    function setWeatherCities(cities) { CITY_COORDS=cities; }
     function changeCity(cityName) {
+      if(!Object.hasOwn(CITY_COORDS,cityName))return;
       currentCity = cityName;
       fetchLiveWeather();
     }
@@ -2846,7 +2853,7 @@
       fetchLiveWeather();
     });
   </script>
-  <script type="module" src="/assets/cloud.js?v=member-traffic"></script>
+  <script type="module" src="/assets/cloud.js?v=live-presentation-location"></script>
   <script type="module" src="/assets/runtime-explorer.js"></script>
   <script type="module" src="/assets/outfit-chat.js?v=lookbook-guide"></script>
   <script type="module" src="/assets/favorites.js?v=lookbook-items"></script>

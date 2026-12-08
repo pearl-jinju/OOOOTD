@@ -1,0 +1,13 @@
+.presentation-controls{width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 28px);border:1px solid #d5d0db;border-radius:16px;background:#fff;color:#211d26;padding:20px;box-shadow:0 18px 64px #241d3e40}
+.presentation-controls::backdrop{background:#19172599}
+.presentation-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px}
+.presentation-header h2{font-size:1.25rem;margin:0}.presentation-header form{margin:0}
+.presentation-controls p{font-size:.91rem;color:#564f5d;margin:0 0 12px}
+.presentation-count{display:block;text-align:center;padding:14px;font-variant-numeric:tabular-nums;font-weight:800;font-size:1.55rem}
+.presentation-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.presentation-controls button,.presentation-controls a{min-height:44px}
+.presentation-controls button:disabled{opacity:.5;cursor:default}
+.presentation-controls .primary{grid-column:1/-1;background:#51429a;color:#fff}
+.presentation-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.presentation-footer a{display:inline-flex;align-items:center;font-weight:700;color:#51429a;text-underline-offset:3px}
+.weather-location-status{flex:1 0 100%;color:#534d61;font-size:.78rem}
